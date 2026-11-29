@@ -32,6 +32,8 @@ for dir in $A/*/; do
 	fi
 done
 cat $T/pinned.sha256
+# signed 0.4.0 repo indexes for the offline apt check (c_v040b)
+mkdir -p $T/aptrepo && cp -a build/r20/repo/dists $T/aptrepo/
 xorriso -as mkisofs -quiet -V R20TEST -r -J -o $D/test-media.iso $T
 rm -rf $T
 ls -l $D/test-media.iso

@@ -162,3 +162,28 @@ c_v040() {
 		dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q '^ii' && echo "REMOVED_FAIL $p" || echo "REMOVED_PASS $p"
 	done
 }
+# devtwo round 20b: exact 0.4.0 items (codename unquoted, kimageformat6, signed apt, base AppImages).
+c_v040b() {
+	local f n
+	for f in /etc/omaxian-release /usr/lib/os-release; do
+		grep -qx 'VERSION_CODENAME=tato-shippuden' $f && echo "CODENAME_UNQUOTED_PASS $f" || echo "CODENAME_UNQUOTED_FAIL $f $(grep CODENAME= $f | tr '\n' ' ')"
+	done
+	dpkg-query -W -f '${db:Status-Abbrev}' kimageformat6-plugins 2>/dev/null | grep -q '^ii' && echo KIMAGEFORMAT6_PASS || echo KIMAGEFORMAT6_FAIL
+	dpkg-query -W -f '${Depends}' omaxian-session 2>/dev/null | grep -q kimageformat6-plugins && echo SESSION_DEP_KIMAGEFORMAT6_PASS || echo SESSION_DEP_KIMAGEFORMAT6_FAIL
+	grep -q '^Signed-By: /usr/share/keyrings/omaxian-archive-keyring.pgp$' /etc/apt/sources.list.d/omaxian.sources && echo APT_SIGNED_BY_PASS || echo APT_SIGNED_BY_FAIL
+	# Offline apt check: the signed 0.4.0 repo indexes (dists only) from the test media,
+	# same Signed-By keyring as omaxian.sources, own sources file + lists dir.
+	if [ -f "$D/aptrepo/dists/excalibur/InRelease" ]; then
+		gpgv --keyring /usr/share/keyrings/omaxian-archive-keyring.pgp "$D/aptrepo/dists/excalibur/InRelease" >/tmp/r20-gpgv.log 2>&1 && echo INRELEASE_GPGV_PASS || echo "INRELEASE_GPGV_FAIL $(tail -2 /tmp/r20-gpgv.log | tr '\n' ' ')"
+		local T=/tmp/r20-apt; rm -rf $T; mkdir -p $T/lists/partial
+		printf 'Types: deb\nURIs: file:%s/aptrepo\nSuites: excalibur\nComponents: main\nArchitectures: amd64 all\nSigned-By: /usr/share/keyrings/omaxian-archive-keyring.pgp\n' "$D" > $T/omaxian-test.sources
+		apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=$T -o Dir::State::lists=$T/lists -o APT::Sandbox::User=root update >$T/update.log 2>&1; n=$?
+		cat $T/update.log
+		if [ $n = 0 ] && ! grep -qE '^(W|E|Err):|NO_PUBKEY|not signed|doesn.t support architecture' $T/update.log && ls $T/lists | grep -q 'binary-all_Packages'; then echo APT_UPDATE_VERIFY_PASS; else echo "APT_UPDATE_VERIFY_FAIL rc=$n"; fi
+	else
+		echo APT_UPDATE_VERIFY_FAIL no-aptrepo-on-media
+	fi
+	n=$(ls /usr/share/omaxian/payload/appimages 2>/dev/null | wc -l)
+	ls /usr/share/omaxian/payload/appimages 2>/dev/null | grep -qi 'desktop.*editors' && [ "$n" = 1 ] && echo BASE_PAYLOAD_ONLYOFFICE_ONLY_PASS || echo "BASE_PAYLOAD_ONLYOFFICE_ONLY_FAIL $(ls /usr/share/omaxian/payload/appimages 2>/dev/null | tr '\n' ' ')"
+	[ -x "$H/.local/bin/omaview" ] && echo OMAVIEW_BIN_PASS || echo OMAVIEW_BIN_FAIL
+}
