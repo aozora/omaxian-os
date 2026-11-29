@@ -23,7 +23,7 @@ SRC=$(realpath "${1:-${OMX:-$BUILDDIR/src/omaxian}}")
 ca_key() {
 	{ git -C "$SRC" rev-parse HEAD 2>/dev/null || cat "$SRC/version"
 	  echo "${COMMUNITY_APPS_SKIP:-}|${COMMUNITY_APPS_STALE_OK:-}"
-	  cat "$0"; } | sha256sum | cut -c1-16
+	  cat "$0" "$(dirname "$0")/prebuild-disktree.sh" "$(dirname "$0")/build-disktree-container.sh"; } | sha256sum | cut -c1-16
 }
 if [ "$KEY_ONLY" = 1 ]; then ca_key; exit 0; fi
 
@@ -241,5 +241,6 @@ done
 for a in "${BUILT[@]}"; do
 	if stale_ok "$a"; then printf '%s\tstale-pin\n' "$a"; else printf '%s\n' "$a"; fi
 done > "$CACHE/installed.txt"
+bash "$TOPDIR/scripts/check-glibc.sh" "$OUT"
 ca_key > "$CACHE/stamp"
 ls -la "$OUT/.local/bin" || true

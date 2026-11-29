@@ -163,4 +163,6 @@ for p in $PKGS; do
 	cp "$STAGE/$p"/*.deb "$DEBS/"
 	ls -1 "$STAGE/$p"/*.deb | sed 's/^/   /'
 done
+# No staged binary may need a glibc newer than the image's (Devuan excalibur 2.41).
+bash "$TOPDIR/scripts/check-glibc.sh" "$DEBS"/*.deb
 msg "debs in $DEBS"

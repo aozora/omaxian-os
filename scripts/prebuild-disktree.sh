@@ -5,7 +5,13 @@
 # (binary, desktop, icon). The installed system never runs cargo or make.
 #
 #   prebuild-disktree.sh <disktree-src> <home>
-#   OMAXIAN_DISKTREE_BIN=/path/to/elf   tests: install this file, do not compile
+#   OMAXIAN_DISKTREE_BIN=/path/to/elf   install this file, do not compile
+#                                       (disktree-cli: OMAXIAN_DISKTREE_CLI_BIN, default the
+#                                       disktree-cli next to it, if there is one)
+# Without OMAXIAN_DISKTREE_BIN it compiles on this host only when the host's
+# glibc is not newer than the image's (OMAXIAN_GLIBC_MAX, 2.41); otherwise it
+# builds in a Devuan excalibur container (scripts/build-disktree-container.sh).
+# Either way scripts/check-glibc.sh must pass on the installed binaries.
 . "$(dirname "$0")/lib.sh"
 SRC=${1:?disktree source}
 HOME_OUT=${2:?home prefix}
@@ -20,10 +26,19 @@ bindir="$HOME_OUT/.local/bin"
 appdir="$HOME_OUT/.local/share/applications"
 icondir="$HOME_OUT/.local/share/icons/hicolor/scalable/apps"
 mkdir -p "$bindir" "$appdir" "$icondir" "$HOME_OUT/.local/share/omaxian"
+host_glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}') || host_glibc=""
+glibc_max=${OMAXIAN_GLIBC_MAX:-2.41}
+if [ -z "${OMAXIAN_DISKTREE_BIN:-}" ] && [ "$(printf '%s\n%s\n' "${host_glibc:-0}" "$glibc_max" | sort -V | tail -1)" != "$glibc_max" ]; then
+	msg "disktree: host glibc $host_glibc is newer than the image's $glibc_max: building in a container"
+	bash "$TOPDIR/scripts/build-disktree-container.sh" "$SRC" "$BUILDDIR/disktree-container"
+	OMAXIAN_DISKTREE_BIN="$BUILDDIR/disktree-container/disktree"
+fi
 if [ -n "${OMAXIAN_DISKTREE_BIN:-}" ]; then
 	[ -f "$OMAXIAN_DISKTREE_BIN" ] || die "OMAXIAN_DISKTREE_BIN is not a file"
 	install -m 0755 "$OMAXIAN_DISKTREE_BIN" "$bindir/disktree"
-	msg "disktree: installed supplied host binary (no compile)"
+	cli=${OMAXIAN_DISKTREE_CLI_BIN:-$(dirname "$OMAXIAN_DISKTREE_BIN")/disktree-cli}
+	if [ -f "$cli" ]; then install -m 0755 "$cli" "$bindir/disktree-cli"; fi
+	msg "disktree: installed supplied binary $OMAXIAN_DISKTREE_BIN (no compile here)"
 else
 	need curl make
 	export RUSTUP_HOME="${RUSTUP_HOME:-$BUILDDIR/cache/rustup}"
@@ -47,6 +62,7 @@ else
 		ICONDIR="$icondir"
 fi
 [ -x "$bindir/disktree" ] || die "disktree binary was not installed"
+bash "$TOPDIR/scripts/check-glibc.sh" "$bindir/disktree" $( [ -f "$bindir/disktree-cli" ] && echo "$bindir/disktree-cli" )
 if [ -f "$SRC/assets/disktree.svg" ]; then
 	install -m 0644 "$SRC/assets/disktree.svg" "$icondir/disktree.svg"
 fi
