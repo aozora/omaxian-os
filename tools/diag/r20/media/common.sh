@@ -129,12 +129,13 @@ c_v040() {
 		&& grep -qx 'HandleLidSwitchExternalPower=ignore' /etc/elogind/logind.conf.d/omaxian.conf \
 		&& echo ELOGIND_PASS || echo ELOGIND_FAIL
 	grep -qx 'omakeepick 0.1.10' /usr/share/omaxian/prebuilt-versions && echo OMAKEEPICK_VER_PASS || echo OMAKEEPICK_VER_FAIL
-	grep -Eq '^omarchy-local-ai [0-9]+\.[0-9]+\.[0-9]+$' /usr/share/omaxian/prebuilt-versions && echo LOCAL_AI_VER_PASS || echo LOCAL_AI_VER_FAIL
-	grep -q '^url=https://' /usr/share/omaxian/community-apps-pins/omarchy-local-ai.omaxian-prebuilt 2>/dev/null \
-		|| [ -f "$H/.local/share/omarchy-local-ai/.omaxian-prebuilt" ] \
-		|| true
-	# The home copy is the pinned prebuilt tree (install.sh), not a source build.
+	grep -qx 'omarchy-local-ai 0.18.0' /usr/share/omaxian/prebuilt-versions && echo LOCAL_AI_VER_PASS || echo LOCAL_AI_VER_FAIL
+	grep -qx 'disktree 1.5.0' /usr/share/omaxian/prebuilt-versions && echo DISKTREE_VER_PASS || echo DISKTREE_VER_FAIL
+	grep -qx 'omawrite 0.7.8' /usr/share/omaxian/prebuilt-versions && echo OMAWRITE_VER_PASS || echo OMAWRITE_VER_FAIL
+	grep -q 'apps-aa86863 omarchy-local-ai' /usr/share/omaxian/prebuilt-versions && echo APPS_AA86863_PASS || echo APPS_AA86863_FAIL
+	grep -q '9d2364bef7c1923ae7c614511f38745ee81e4ed8' /usr/share/omaxian/prebuilt-versions && echo SHELL_COMMIT_PASS || echo SHELL_COMMIT_FAIL
 	[ -x "$H/.local/bin/omarchy-local-ai" ] && echo LOCAL_AI_BIN_PASS || echo LOCAL_AI_BIN_FAIL
+	[ -x "$H/.local/bin/disktree" ] && echo DISKTREE_BIN_PASS || echo DISKTREE_BIN_FAIL
 	[ -x /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd ] \
 		&& /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd --version 2>&1 | grep -q '0.1.10' \
 		&& grep -q 'pre-built omakeepickd' /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install \

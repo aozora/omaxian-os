@@ -120,15 +120,35 @@ grep -q 'THEME background=#112233 foreground=#eeeecc accent=#44aa77 source=file'
 
 # shell pin checks against a fixture
 FIX=$T/shell
-mkdir -p "$FIX/community-apps/omarchy-local-ai" "$FIX/community-plugins/mirecad.omakeepick"
+mkdir -p "$FIX/community-plugins/mirecad.omakeepick"
 echo v1.3.1 > "$FIX/version"
-echo 'url=https://example.invalid/local-ai.tar.gz' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-echo 'release 0.16.1' > "$FIX/community-apps/omarchy-local-ai/README.md"
+pin() { mkdir -p "$FIX/community-apps/$1"; printf 'url=https://github.com/aozora/omaxian/releases/download/%s/%s.tar.gz\n' "$2" "$1" > "$FIX/community-apps/$1/.omaxian-prebuilt"; }
+pin omarchy-local-ai apps-aa86863
+pin omarchy-meeting-recorder apps-aa86863
+pin omareel apps-aa86863
+pin omawrite apps-aa86863
+pin folio apps-28faf1b
+pin fantasi apps-99b69ff
+pin flowtunes apps-99b69ff
+for a in aether cards checkmate hype monologue omacut omaview plain; do pin "$a" apps-8dd1b71; done
+pin omacalc apps-93d0514
+pin signed apps-93d0514
+printf '%s\n' '(upstream commit `1519191`, v0.18.0 packaging, pinned in' > "$FIX/community-apps/omarchy-local-ai/README.md"
+printf '%s\n' 'Port of omawrite 0.7.8' > "$FIX/community-apps/omawrite/README.md"
+mkdir -p "$FIX/community-apps/disktree"
+printf '%s\n' 'version = "1.5.0"' > "$FIX/community-apps/disktree/Cargo.toml"
+printf '%s\n' '73bdbb305d86dc7dbea60041c0df7e6963903790' > "$FIX/community-apps/disktree/.omaxian-upstream-commit"
 printf '%s\n' '{"id":"mirecad.omakeepick","name":"OmaKeePick","version":"0.1.10"}' > "$FIX/community-plugins/mirecad.omakeepick/manifest.json"
+printf '%s\n' '062056123f10714bd7186b775ba912bcf7e7c11d' > "$FIX/community-plugins/mirecad.omakeepick/.omaxian-upstream-commit"
 bash scripts/check-shell-pins.sh "$FIX" "$T/versions.txt" >/dev/null \
   && grep -qx 'omakeepick 0.1.10' "$T/versions.txt" \
-  && grep -qx 'omarchy-local-ai 0.16.1' "$T/versions.txt" \
-  && ok "shell pin check requires v1.3.1, OmaKeePick 0.1.10, local-ai 0.16.1" || bad "shell pins"
+  && grep -qx 'omarchy-local-ai 0.18.0' "$T/versions.txt" \
+  && grep -qx 'disktree 1.5.0' "$T/versions.txt" \
+  && grep -q 'shell-commit 9d2364bef7c1923ae7c614511f38745ee81e4ed8' "$T/versions.txt" \
+  && ok "shell pin check: v1.3.1, local-ai 0.18.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
+echo 'url=https://github.com/aozora/omaxian/releases/download/apps-8dd1b71/omarchy-local-ai.tar.gz' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
+bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-aa86863"
+printf 'url=https://github.com/aozora/omaxian/releases/download/apps-aa86863/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
 echo v1.3.0 > "$FIX/version"
 bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.0" || ok "shell pin rejects anything but v1.3.1"
 
@@ -136,6 +156,7 @@ bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell 
 PK=$T/stage/mirecad.omakeepick
 mkdir -p "$PK/bin" "$PK/daemon"
 printf '%s\n' '{"id":"mirecad.omakeepick","name":"OmaKeePick","version":"0.1.10"}' > "$PK/manifest.json"
+printf '%s\n' '062056123f10714bd7186b775ba912bcf7e7c11d' > "$PK/.omaxian-upstream-commit"
 cat > "$PK/bin/omakeepickd" <<'EOF'
 #!/bin/sh
 echo "omakeepickd 0.1.10"
@@ -146,6 +167,22 @@ bash scripts/prebuild-omakeepick.sh "$T/stage" >/dev/null
 grep -q 'pre-built omakeepickd' "$PK/bin/install" \
   && bash "$PK/bin/install" | grep -q '0.1.10' \
   && ok "OmaKeePick installer no longer compiles" || bad "omakeepick prebuild"
+# disktree 1.5.0: no upstream binary, host installs a supplied binary and does not compile
+DT=$T/disktree-src
+mkdir -p "$DT/packaging" "$DT/assets" "$DT/omaxian"
+printf '%s\n' 'version = "1.5.0"' > "$DT/Cargo.toml"
+printf '%s\n' '73bdbb305d86dc7dbea60041c0df7e6963903790' > "$DT/.omaxian-upstream-commit"
+printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg"/>' > "$DT/assets/disktree.svg"
+printf '%s\n' '[Desktop Entry]' 'Exec=@BINDIR@/disktree' 'X-AppVersion=@VERSION@' > "$DT/packaging/disktree.desktop.in"
+printf '%s\n' 'for_window [class="disktree"] floating enable' > "$DT/omaxian/i3-disktree.conf"
+printf '%s\n' '#!/bin/sh' 'echo disktree 1.5.0' > "$T/fake-disktree"
+chmod 755 "$T/fake-disktree"
+OMAXIAN_DISKTREE_BIN=$T/fake-disktree bash scripts/prebuild-disktree.sh "$DT" "$T/dhome" >"$T/dt.log"
+grep -q '^>> sha256 ok' "$T/dt.log" \
+  && grep -q 'X-AppVersion=1.5.0' "$T/dhome/.local/share/applications/disktree.desktop" \
+  && "$T/dhome/.local/bin/disktree" | grep -q '1.5.0' \
+  && ! grep -q 'cargo' "$T/dt.log" \
+  && ok "disktree 1.5.0 is installed from a host binary, not compiled here" || { bad "disktree prebuild"; cat "$T/dt.log"; }
 
 # apt: reprepro cannot say Architectures: all; we publish binary-all afterwards
 if ! command -v reprepro >/dev/null; then

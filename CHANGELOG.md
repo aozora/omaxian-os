@@ -9,21 +9,22 @@ branch. This entry does not include those results.
 
 ### Shell and apps
 
-- Pin Omaxian shell **v1.3.1** (`OMAXIAN_SHELL_REF`). The tag was not on
-  `github.com/aozora/omaxian` when this draft was written
-  (`OMAXIAN_SHELL_PIN_STATUS=pending-tag`, `OMAXIAN_SHELL_COMMIT` empty).
-  `scripts/fetch-omaxian.sh` resolves `refs/tags/v1.3.1` when it is published.
-- Every community app is installed from its sha256-pinned `.omaxian-prebuilt`
-  binary (`scripts/build-community-apps.sh`). The image build does not compile
-  them. The local-ai packaging version is taken from the v1.3.1 tree (the
-  request named 0.16.1; the in-progress `cursor/v1.3.1-df0a` branch says
-  v0.18.0 packaging). `scripts/check-shell-pins.sh` requires the pin and
-  records that version.
-- OmaKeePick **0.1.10** (`mirecad.omakeepick`) ships a pre-built `omakeepickd`.
-  `scripts/prebuild-omakeepick.sh` uses the plugin's pin when the tag has one,
-  otherwise builds the daemon on the image build host, and replaces `bin/install`
-  so the installed system never compiles it. `cargo` and `rustc` are not
-  installed for that.
+- Pin Omaxian shell **v1.3.1**. Annotated tag
+  `edd38102e3c350b6e4df3a5ff029801b2d9ca52d`, peeled commit
+  `9d2364bef7c1923ae7c614511f38745ee81e4ed8`
+  (`OMAXIAN_SHELL_PIN_STATUS=pinned`).
+- Community apps install from their sha256-pinned `.omaxian-prebuilt`
+  binaries. v1.3.1 releases: omarchy-local-ai **0.18.0**, meeting-recorder,
+  omareel and omawrite **0.7.8** are `apps-aa86863`; folio is `apps-28faf1b`;
+  fantasi and flowtunes are `apps-99b69ff`; aether, cards, checkmate, hype,
+  monologue, omacut, omaview and plain are `apps-8dd1b71`; omacalc and signed
+  are `apps-93d0514`.
+- **disktree 1.5.0** has no upstream binary (upstream `73bdbb3`).
+  `scripts/prebuild-disktree.sh` builds it on the image host. The device
+  does not compile it.
+- OmaKeePick **0.1.10** (upstream `0620561`) ships a host-built `omakeepickd`.
+  `bin/install` is replaced so the device never compiles it. `cargo` and
+  `rustc` are not installed for that.
 
 ### Desktop and packages
 

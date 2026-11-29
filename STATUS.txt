@@ -6,19 +6,17 @@ Base: omaxian-os-build (previous release 0.3 "Space Cat")
 Do not merge. Do not build ISOs here. Do not sign. Do not upload to R2.
 ISO build, UEFI/BIOS install tests and signing run on devtwo.
 
-Shell pin: v1.3.1. OMAXIAN_SHELL_PIN_STATUS=pending-tag.
-OMAXIAN_SHELL_COMMIT is empty on purpose. refs/tags/v1.3.1 was not on
-https://github.com/aozora/omaxian at the last poll (a branch
-cursor/v1.3.1-df0a at 388ee60f exists and its version file says v1.3.1,
-but that is not the tag). fetch-omaxian.sh resolves the tag when it appears.
-Do not guess the commit.
+Shell pin: v1.3.1, status pinned.
+Annotated tag edd38102e3c350b6e4df3a5ff029801b2d9ca52d.
+Peeled commit OMAXIAN_SHELL_COMMIT=9d2364bef7c1923ae7c614511f38745ee81e4ed8
+(git ls-remote refs/tags/v1.3.1^{}, 2026-11-29).
 
-OmaKeePick 0.1.10 is pre-built by scripts/prebuild-omakeepick.sh (pin if the
-tag has .omaxian-prebuilt, otherwise cargo on the build host) and bin/install
-is replaced so the device does not compile. omarchy-local-ai must have a
-sha256 prebuilt pin; the recorded packaging version comes from the tag
-(the in-progress branch says v0.18.0 packaging; the request also named 0.16.1,
-which the checker still accepts when the tree says that).
+App releases at that tag: local-ai 0.18.0 plus meeting-recorder, omareel,
+omawrite 0.7.8 = apps-aa86863; folio = apps-28faf1b; fantasi and flowtunes
+= apps-99b69ff; aether, cards, checkmate, hype, monologue, omacut, omaview,
+plain = apps-8dd1b71; omacalc and signed = apps-93d0514.
+disktree 1.5.0 has no upstream binary (host build, upstream 73bdbb3).
+OmaKeePick 0.1.10 upstream 0620561, daemon built on the image host.
 
 Strata: v1.2.2, still the latest non-prerelease as of 2026-11-29.
 

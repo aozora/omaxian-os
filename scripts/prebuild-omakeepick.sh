@@ -26,6 +26,13 @@ done
 [ -n "$plug" ] || die "OmaKeePick plugin is not in $STAGE (shell v1.3.1 community-plugins)"
 ver=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$plug/manifest.json")
 [ "$ver" = "0.1.10" ] || die "OmaKeePick manifest is $ver; 0.4.0 requires 0.1.10"
+if [ -f "$plug/.omaxian-upstream-commit" ]; then
+	up=$(tr -d '[:space:]' < "$plug/.omaxian-upstream-commit")
+	case $up in
+		062056123f10714bd7186b775ba912bcf7e7c11d) ;;
+		*) die "OmaKeePick upstream commit is $up, need 062056123f10714bd7186b775ba912bcf7e7c11d" ;;
+	esac
+fi
 mkdir -p "$plug/bin"
 bin="$plug/bin/omakeepickd"
 

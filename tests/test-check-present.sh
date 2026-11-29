@@ -65,7 +65,7 @@ knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
 	install_f /etc/calamares/settings.conf 'netinstall@plugins'
 	install_f /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py 'x'
 	install_f /usr/share/omaxian/apt-architectures 'Architectures: amd64 all'
-	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.16.1')"
+	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.18.0' 'omawrite 0.7.8' 'disktree 1.5.0' 'apps-aa86863 omarchy-local-ai omarchy-meeting-recorder omareel omawrite' 'shell-commit 9d2364bef7c1923ae7c614511f38745ee81e4ed8')"
 	install_bin /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
 	install_f /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd'
 	install_f /usr/share/omaxian/payload/appimages/DesktopEditors-x86_64.AppImage

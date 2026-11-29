@@ -56,7 +56,9 @@ grep -q 'omaxian-prebuilt' scripts/build-community-apps.sh && grep -q "did not i
 	&& ok "build-community-apps: pinned pre-built binaries only, compilers blocked" || bad "prebuilt path"
 ! grep -q 'SOURCE_APPS=' scripts/build-community-apps.sh && ! grep -q 'COPY_APPS=' scripts/build-community-apps.sh \
 	&& grep -q 'has no pinned pre-built binary' scripts/build-community-apps.sh \
-	&& ok "flowtunes, fantasi and local-ai use pinned prebuilts like the other apps" || bad "unpinned apps"
+	&& grep -q 'disktree has no upstream binary' scripts/build-community-apps.sh \
+	&& grep -q 'prebuild-disktree.sh' scripts/build-community-apps.sh \
+	&& ok "pinned prebuilts for every app except disktree, which is host-built" || bad "unpinned apps"
 ! grep -qx vlc config/package-lists/*.list && grep -qx chezmoi config/package-lists/40-user.list \
 	&& grep -qx rustic config/package-lists/40-user.list && grep -qx xsecurelock config/package-lists/40-user.list \
 	&& grep -qx shellcheck config/package-lists/40-user.list && grep -qx slop config/package-lists/40-user.list \

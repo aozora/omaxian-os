@@ -257,12 +257,13 @@ OMAXIAN_FIRSTRUN_ONLY=shotcut omaxian-user-firstrun  # into ~/AppImages (log: ~/
 
 ### 0.4.0 "Tato Shippuden" (round 20, draft)
 
-Omaxian shell v1.3.1. Strata 1.2.2 stays the default file manager (latest
-stable release as of 2026-11-29). Kernel 7.x and Mesa come from
-excalibur-backports, unpinned within that suite. Community apps, including
-omarchy-local-ai 0.16.1, are installed from sha256-pinned pre-built binaries.
-OmaKeePick 0.1.10's daemon is pre-built into the image; the device does not
-compile it. The live session loads only the shell's default plugins. ymuse,
+Omaxian shell v1.3.1 (peeled commit `9d2364bef`). Strata 1.2.2 stays the
+default file manager (latest stable release as of 2026-11-29). Kernel 7.x
+and Mesa come from excalibur-backports, unpinned within that suite.
+Community apps install from sha256-pinned pre-built binaries (omarchy-local-ai
+0.18.0). disktree 1.5.0 and OmaKeePick 0.1.10 are built on the image host;
+the device does not compile them. The live session loads only the shell's
+default plugins. ymuse,
 viewnior and the Flatpak `com.github.neithern.g4music` are removed.
 `heif-thumbnailer` and `qt6-image-formats-plugins` stay. See `CHANGELOG.md`.
 Not published. ISO build, install tests and signing run on devtwo.
