@@ -3,7 +3,8 @@
 # sha256 of every community app's binary inside its verified pinned tarball.
 # v1.2.4 pins flowtunes, fantasi and omarchy-local-ai the same way.
 set -euo pipefail
-cd /workspace
+TOPDIR=${TOPDIR:-$(cd "$(dirname "$0")/../../.." && pwd)}; SUDO=${SUDO-sudo}  # SUDO= (empty) when /dev/kvm and build/round20 are usable without root
+cd "$TOPDIR"
 D=build/round20
 A=build/src/omaxian/community-apps
 DL=build/cache/community-apps/dl

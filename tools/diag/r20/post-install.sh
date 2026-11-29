@@ -2,12 +2,13 @@
 # post-install.sh <vm> <base|full> <uefi|bios>: stop live VM, boot installed disk,
 # log in as tester, press Super+Shift+F (file manager), run check.sh from R20TEST.
 z() { sleep $(( $1 * ${SLOW:-1} )); }
-cd /workspace; V=$1 FL=$2 FW=${3:-uefi}; D=build/round20
-Q() { timeout 30 sudo python3 tools/qmon.py $D/$V.mon "$@" >/dev/null; }
+TOPDIR=${TOPDIR:-$(cd "$(dirname "$0")/../../.." && pwd)}; SUDO=${SUDO-sudo}  # SUDO= (empty) when /dev/kvm and build/round20 are usable without root
+cd "$TOPDIR"; V=$1 FL=$2 FW=${3:-uefi}; D=build/round20
+Q() { timeout 30 $SUDO python3 tools/qmon.py $D/$V.mon "$@" >/dev/null; }
 shot() { bash tools/diag/r20/shot.sh $V "$1"; }
-ser() { sudo cat $D/$V.serial.log | tr -d '\r'; }
+ser() { $SUDO cat $D/$V.serial.log | tr -d '\r'; }
 Q hmp quit; z 3; while pgrep -f "qemu-system.*$V.qcow2" >/dev/null; do z 2; done
-sudo cp $D/$V.serial.log $D/$V.live.serial.log; sudo rm -f $D/$V.serial.log
+$SUDO cp $D/$V.serial.log $D/$V.live.serial.log; $SUDO rm -f $D/$V.serial.log
 bash tools/diag/r20/vm.sh $V $FL $FW disk; z 75; shot greeter
 Q type 'Omx-test-2026\n'; z 60; shot desktop
 Q sendkey meta_l-shift-f; z 8; shot superShiftF

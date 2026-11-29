@@ -3,10 +3,11 @@
 # (checks + erase-default relaunch of Calamares), then drive Calamares by keyboard.
 # Test-only password; it is a disposable VM with no network.
 z() { sleep $(( $1 * ${SLOW:-1} )); }
-cd /workspace; V=$1 FM=$2 HN=$3; D=build/round20
-Q() { timeout 30 sudo python3 tools/qmon.py $D/$V.mon "$@" >/dev/null; }
+TOPDIR=${TOPDIR:-$(cd "$(dirname "$0")/../../.." && pwd)}; SUDO=${SUDO-sudo}  # SUDO= (empty) when /dev/kvm and build/round20 are usable without root
+cd "$TOPDIR"; V=$1 FM=$2 HN=$3; D=build/round20
+Q() { timeout 30 $SUDO python3 tools/qmon.py $D/$V.mon "$@" >/dev/null; }
 shot() { bash tools/diag/r20/shot.sh $V "$1"; }
-ser() { sudo cat $D/$V.serial.log | tr -d '\r'; }
+ser() { $SUDO cat $D/$V.serial.log | tr -d '\r'; }
 Q sendkey meta_l-ret; z 5
 Q type 'sudo mount /dev/sr1 /mnt; sudo bash /mnt/live.sh install\n'
 for i in $(seq $(( 60 * ${SLOW:-1} ))); do ser | grep -q R20_LIVE_DONE && break; z 5; done
