@@ -132,7 +132,7 @@ rm -rf $T
 # 11 build wiring: OnlyOffice is class base; s_payload copies class base + omaxian-voxtype; firstboot ships the lists
 grep -P '^onlyoffice\t.*\tbase$' config/appimages.manifest >/dev/null && grep -q 'stage payload s_payload' scripts/build-rootfs.sh \
 	&& grep -q 'optional-groups-full.list" "$1/files/usr/share/omaxian/"' scripts/build-packages.sh && grep -q 'voxtype.pin' scripts/build-packages.sh \
-	&& grep -q '^Terminal=true' $P/usr/share/applications/omaxian-optional.desktop && grep -q '^Exec=omaxian-optional$' $P/usr/share/applications/omaxian-optional.desktop \
+	&& grep -q '^Terminal=true' $P/usr/share/applications/omaxian-optional.desktop && grep -q '^Exec=omaxian-optional-tui$' $P/usr/share/applications/omaxian-optional.desktop \
 	&& ok "build wiring: class base, s_payload, group lists + voxtype pin in omaxian-firstboot, menu entry" || bad "build wiring"
 b=$(grep -vE '^\s*(#|$)' scripts/gen-netinstall.sh >/dev/null; bash scripts/gen-netinstall.sh config/optional-groups.list /dev/stdout --appimages config/appimages.manifest | grep -c 'omaxian-pick:appimage:onlyoffice')
 [ "$b" = 0 ] && ok "OnlyOffice is not offered as an installer checkbox" || bad "onlyoffice in netinstall"

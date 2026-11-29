@@ -1,13 +1,13 @@
 # Omaxian OS
 
-**Release 0.3 "Space Cat"** (os-release `VERSION="0.3 (Space Cat)"`,
-`VERSION_CODENAME=space-cat`; previous release 0.2.1 "Space Cat"; the Devuan base codename is in
+**Release 0.4.0 "Tato Shippuden"** (os-release `VERSION="0.4.0 (Tato Shippuden)"`,
+`VERSION_ID=0.4.0`, `VERSION_CODENAME=tato-shippuden`; previous release 0.3
+"Space Cat"; the Devuan base codename is in
 `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`, apt keeps using its own
-sources). The codename is unchanged: 0.3 was not given a new one.
+sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.2.4, tag
-`bdf53757b9916a631ac2f270a64f8f7fcc00d395`) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.1) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
@@ -15,8 +15,8 @@ Two images are made:
 
 | ISO | Contents |
 |---|---|
-| `omaxian-base-0.3-space-cat-amd64.iso` | desktop + core apps; the optional app groups (Chromium, Thunderbird, Graphics, Flatpaks Telegram / Discord / Packet / Gear Lever, Containers, Virtualization, AppImages LocalSend / ElecWhat / Obsidian / MarkText, all ticked by default) are picked on the installer's Applications page and installed from the network, or by the first-boot service when offline; Flatpaks and AppImages are fetched on first boot (the picked ones), except ONLYOFFICE (AppImage bundled, in `~/AppImages` with a menu entry from the first login). Chromium is also in the base image because Typecase needs it |
-| `omaxian-full-0.3-space-cat-amd64.iso` | same plus an offline pool for the optional groups and a 7th, unselected group **Voice dictation (VoxType)** (full ISO only, docs/voxtype.md), Flatpaks preinstalled (Telegram, Discord, Packet, Gear Lever too; removed on first boot when unticked) and `payload/` (AppImages, OpenRA content when supplied) bundled for offline install |
+| `omaxian-base-0.4.0-tato-shippuden-amd64.iso` | desktop + core apps; the optional app groups (Chromium, Thunderbird, Graphics, Internet applications Telegram / Discord, Packet, Gear Lever, Containers, Virtualization, AppImages LocalSend / ElecWhat / Obsidian / MarkText, all ticked by default) are picked on the installer's Applications page and installed from the network, or by the first-boot service when offline; Flatpaks and AppImages are fetched on first boot (the picked ones), except ONLYOFFICE (AppImage bundled, in `~/AppImages` with a menu entry from the first login). Chromium is also in the base image because Typecase needs it. A Community plugins page picks optional shell plugins (the live session loads only the default plugins) |
+| `omaxian-full-0.4.0-tato-shippuden-amd64.iso` | same plus an offline pool for the optional groups and a 7th, unselected group **Voice dictation (VoxType)** (full ISO only, docs/voxtype.md), Flatpaks preinstalled (Telegram, Discord, Packet, Gear Lever too; removed on first boot when unticked) and `payload/` (AppImages, OpenRA content when supplied) bundled for offline install |
 
 The live image has no man pages/docs and only en/it translations (dpkg
 path-excludes, live only); installed systems get the normal dpkg policy back,
@@ -35,9 +35,11 @@ grub-pc or grub-efi-amd64 to match the firmware.
   binary from its `.omaxian-prebuilt` (shell v1.2.4 CI, including flowtunes,
   fantasi and omarchy-local-ai). The build fails if an app would compile
   from source.
-- **Community plugins**: every port in `community-plugins/` is seeded and
-  enabled (bar widgets on the bar, services in `shell.json`). The PulseAudio
-  speaker calibrator is seeded but not enabled; the session is PipeWire.
+- **Community plugins**: the live session loads only the shell's default
+  plugins. Ports in `community-plugins/` are shipped under
+  `/usr/share/omaxian/community-plugins` and enabled on the installed system
+  from the installer's Community plugins page. The PulseAudio speaker
+  calibrator is not enabled together with the PipeWire one.
 - **Viewers**: OmaView is the default for the image and video types its
   desktop file claims. OmaView refuses PDF, so document types are not
   associated with it. Audio types go to MyGo Music. vlc, imv and nsxiv are
@@ -212,7 +214,7 @@ their checkbox.
 On an installed system (needs network for apt, Flathub and downloads):
 
 ```sh
-omaxian-optional                   # interactive (menu: "Add optional apps")
+omaxian-optional                   # TUI (menu: "Add optional apps")
 omaxian-optional list              # groups and AppImages, with status
 omaxian-optional install containers voice-voxtype shotcut
 omaxian-optional install chat-discord gearlever obsidian   # unticked in the installer
@@ -252,6 +254,18 @@ sudo omaxian-optional-appimage select shotcut     # extra apps only
 sudo OMAXIAN_APPIMAGE_ONLY=shotcut omaxian-appimage-fetch /var/lib/omaxian/appimages
 OMAXIAN_FIRSTRUN_ONLY=shotcut omaxian-user-firstrun  # into ~/AppImages (log: ~/.local/state/omaxian/user-firstrun.log)
 ```
+
+### 0.4.0 "Tato Shippuden" (round 20, draft)
+
+Omaxian shell v1.3.1. Strata 1.2.2 stays the default file manager (latest
+stable release as of 2026-11-29). Kernel 7.x and Mesa come from
+excalibur-backports, unpinned within that suite. Community apps, including
+omarchy-local-ai 0.16.1, are installed from sha256-pinned pre-built binaries.
+OmaKeePick 0.1.10's daemon is pre-built into the image; the device does not
+compile it. The live session loads only the shell's default plugins. ymuse,
+viewnior and the Flatpak `com.github.neithern.g4music` are removed.
+`heif-thumbnailer` and `qt6-image-formats-plugins` stay. See `CHANGELOG.md`.
+Not published. ISO build, install tests and signing run on devtwo.
 
 ### 0.3 "Space Cat" (round 19)
 

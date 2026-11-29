@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+# Enable the community plugins chosen in the installer.
+#
+#   enable-community-plugins [--root PREFIX] [--source DIR] --user USER id...
+#   enable-community-plugins [--root PREFIX] [--source DIR] --home DIR id...
+#   enable-community-plugins --also-template ...
+#
+# Copies each id from /usr/share/omaxian/community-plugins/<id> into
+# ~/.config/omarchy/plugins/<id> and enables it the way omarchy-plugin-enable
+# does (bar widgets on their default section, other kinds in plugins[]).
+# --also-template applies the same edit to the home template so the first
+# login seed (and accounts created later) match the install. A user home
+# that has not been seeded yet is skipped. The two speaker calibrators
+# cannot both be enabled; the PipeWire one wins (this session is PipeWire).
+import json
+import os
+import shutil
+import sys
+
+PULSE = "omaxian-speaker-pulseaudio-calibrator"
+PIPE = "omaxian-speaker-pipewire-calibrator"
+
+
+def die(msg):
+    print("enable-community-plugins: " + msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def copy_tree(src, dst):
+    if os.path.isdir(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst, symlinks=False)
+
+
+def enable(home, src_root, ids):
+    dst_root = os.path.join(home, ".config", "omarchy", "plugins")
+    os.makedirs(dst_root, exist_ok=True)
+    shell_path = os.path.join(home, ".config", "omarchy", "shell.json")
+    if not os.path.isfile(shell_path):
+        alt = os.path.join(home, ".local", "share", "omarchy", "shell.json")
+        if os.path.isfile(alt):
+            os.makedirs(os.path.dirname(shell_path), exist_ok=True)
+            shutil.copy(alt, shell_path)
+        else:
+            return False
+    with open(shell_path, encoding="utf-8") as fh:
+        shell = json.load(fh)
+    layout = shell.setdefault("bar", {}).setdefault("layout", {})
+    for sec in ("left", "centerBegin", "center", "centerEnd", "right", "tray"):
+        layout.setdefault(sec, [])
+    plugins = shell.setdefault("plugins", [])
+    seen = set()
+    for entries in layout.values():
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("id"):
+                seen.add(entry["id"])
+    for entry in plugins:
+        if isinstance(entry, dict) and entry.get("id"):
+            seen.add(entry["id"])
+    for pid in ids:
+        src = os.path.join(src_root, pid)
+        man_path = os.path.join(src, "manifest.json")
+        if not os.path.isfile(man_path):
+            die("no community plugin %s under %s" % (pid, src_root))
+        with open(man_path, encoding="utf-8") as fh:
+            meta = json.load(fh)
+        if meta.get("id") != pid:
+            die("%s manifest id is %r" % (pid, meta.get("id")))
+        copy_tree(src, os.path.join(dst_root, pid))
+        if pid in seen:
+            continue
+        kinds = meta.get("kinds") or []
+        if "bar-widget" in kinds:
+            section = (meta.get("barWidget") or {}).get("defaultSection") or ""
+            if section == "center" or section not in layout:
+                section = "centerEnd"
+            layout[section].append({"id": pid})
+        else:
+            plugins.append({"id": pid})
+        seen.add(pid)
+    with open(shell_path, "w", encoding="utf-8") as fh:
+        json.dump(shell, fh, indent=2)
+        fh.write("\n")
+    return True
+
+
+def main(argv):
+    root = ""
+    source = ""
+    user = ""
+    home = ""
+    also = False
+    ids = []
+    args = argv[1:]
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--root":
+            root = args[i + 1]
+            i += 2
+        elif a == "--source":
+            source = args[i + 1]
+            i += 2
+        elif a == "--user":
+            user = args[i + 1]
+            i += 2
+        elif a == "--home":
+            home = args[i + 1]
+            i += 2
+        elif a == "--also-template":
+            also = True
+            i += 1
+        elif a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        elif a.startswith("-"):
+            die("unknown option " + a)
+        else:
+            ids.append(a)
+            i += 1
+    if not ids:
+        return 0
+    if PULSE in ids and PIPE in ids:
+        print("enable-community-plugins: skipping %s; %s is the PipeWire calibrator" % (PULSE, PIPE), file=sys.stderr)
+        ids = [x for x in ids if x != PULSE]
+    if not source:
+        source = os.path.join(root, "usr/share/omaxian/community-plugins")
+    homes = []
+    if home:
+        homes.append(home)
+    if user:
+        homes.append(os.path.join(root, "home", user))
+    template = os.path.join(root, "usr/share/omaxian/home-template")
+    if also:
+        homes.append(template)
+    if not homes:
+        die("pass --user, --home, or --also-template")
+    seen = set()
+    ordered = []
+    for h in homes:
+        if h not in seen:
+            seen.add(h)
+            ordered.append(h)
+    done = 0
+    for h in ordered:
+        if not os.path.isdir(h):
+            if h == template:
+                die("home template does not exist: " + h)
+            print("enable-community-plugins: skip missing " + h, file=sys.stderr)
+            continue
+        if not enable(h, source, ids):
+            if h == template:
+                die("home template has no shell.json: " + h)
+            print("enable-community-plugins: skip %s (not seeded yet)" % h, file=sys.stderr)
+            continue
+        print("enable-community-plugins: %s -> %s" % (",".join(ids), h))
+        done += 1
+    if done == 0:
+        die("enabled nothing")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv) or 0)

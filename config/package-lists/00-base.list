@@ -25,7 +25,9 @@ ca-certificates
 gnupg
 apt-transport-https
 openssh-client
-# kernel 7.2.x from excalibur-backports (pinned, prio 600)
+# Latest Linux 7.x from excalibur-backports (unpinned within that suite:
+# linux-image-amd64 follows whatever 7.x backports currently has; prio 600
+# in 10-omaxian-backports.pref). Mesa is pinned the same way.
 linux-image-amd64
 initramfs-tools
 # firmware

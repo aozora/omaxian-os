@@ -4,6 +4,5 @@
 # checkboxes, ticked by default): config/optional-groups.list, field 6.
 ch.protonmail.protonmail-bridge
 com.dec05eba.gpu_screen_recorder
-com.github.neithern.g4music
 io.podman_desktop.PodmanDesktop
 us.zoom.Zoom

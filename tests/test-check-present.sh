@@ -53,6 +53,21 @@ populate() {
 	install_bin /usr/bin/calamares
 	install_bin /usr/bin/omaxian-install
 	install_bin /usr/libexec/omaxian/keep-manual
+	install_f /etc/NetworkManager/conf.d/wifi-powersave-off.conf "$(printf '%s\n' '[connection]' 'wifi.powersave = 2')"
+	install_f /etc/elogind/logind.conf.d/omaxian.conf "$(printf '%s\n' '[Login]' 'IdleAction=ignore' 'HandleLidSwitchExternalPower=ignore')"
+	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.0"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.0 (Tato Shippuden)"')"
+	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.1"' 'VERSION_ID="0.4.0"')"
+	install_bin /usr/bin/omaxian-optional-tui
+	install_f /usr/share/applications/omaxian-optional.desktop 'Exec=omaxian-optional-tui'
+	install_f /usr/share/omaxian/flatpaks.list 'us.zoom.Zoom'
+	install_f /usr/share/calamares/branding/omaxian/branding.desc 'supportUrl:          "https://github.com/aozora/omaxian-os"
+knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
+	install_f /etc/calamares/settings.conf 'netinstall@plugins'
+	install_f /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py 'x'
+	install_f /usr/share/omaxian/apt-architectures 'Architectures: amd64 all'
+	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.16.1')"
+	install_bin /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
+	install_f /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd'
 	install_f /usr/share/omaxian/payload/appimages/DesktopEditors-x86_64.AppImage
 	local a
 	for a in aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite plain signed; do
@@ -70,7 +85,7 @@ populate() {
 		lightdm lightdm-gtk-greeter quickshell omaxian-session i3-wm \
 		omaxian-strata omaxian-ydotool sysvinit-core eudev pipewire \
 		xserver-xlibre-core omaxian-base omaxian-fonts-nerd \
-		omaxian-calamares-settings calamares; do
+		omaxian-calamares-settings calamares heif-thumbnailer qt6-image-formats-plugins; do
 		pkg_st "$p" >> "$R/var/lib/dpkg/status"
 	done
 }

@@ -12,8 +12,7 @@ quickshell
 xfce4-power-manager
 xfconf
 xfce4-power-manager-plugins-
-# image viewer (Omaxian's choice; replaces ristretto)
-viewnior
+# Images: OmaView (community app). viewnior was removed in 0.4.0.
 xdg-user-dirs-gtk
 xdg-desktop-portal-gtk
 gnome-keyring

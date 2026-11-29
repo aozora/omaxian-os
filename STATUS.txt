@@ -1,0 +1,28 @@
+Omaxian OS 0.4.0 "Tato Shippuden" — ready for review, not published
+
+Branch: cursor/omaxian-0.4.0-tato-shippuden-e93f
+Base: omaxian-os-build (previous release 0.3 "Space Cat")
+
+Do not merge. Do not build ISOs here. Do not sign. Do not upload to R2.
+ISO build, UEFI/BIOS install tests and signing run on devtwo.
+
+Shell pin: v1.3.1. OMAXIAN_SHELL_PIN_STATUS=pending-tag.
+OMAXIAN_SHELL_COMMIT is empty on purpose. refs/tags/v1.3.1 was not on
+https://github.com/aozora/omaxian at the last poll (a branch
+cursor/v1.3.1-df0a at 388ee60f exists and its version file says v1.3.1,
+but that is not the tag). fetch-omaxian.sh resolves the tag when it appears.
+Do not guess the commit.
+
+OmaKeePick 0.1.10 is pre-built by scripts/prebuild-omakeepick.sh (pin if the
+tag has .omaxian-prebuilt, otherwise cargo on the build host) and bin/install
+is replaced so the device does not compile. omarchy-local-ai must have a
+sha256 prebuilt pin; the recorded packaging version comes from the tag
+(the in-progress branch says v0.18.0 packaging; the request also named 0.16.1,
+which the checker still accepts when the tree says that).
+
+Strata: v1.2.2, still the latest non-prerelease as of 2026-11-29.
+
+Apt: reprepro cannot list architecture all. scripts/publish-binary-all.py
+adds main/binary-all and Architectures: amd64 all. scripts/sign-repo.sh
+signs with subkey 5CD4C2DB72E18C42DB59FD87F899ACD0AF4C4E75 from the local
+keyring. Run scripts/sign-repo.sh --export-public before make packages.

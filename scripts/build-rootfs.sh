@@ -377,6 +377,14 @@ EOS
 	unpark_omaxian_sources
 	dpkg_hygiene
 	keep_manual
+	# The published apt repo lists architecture all (scripts/publish-binary-all.py).
+	# Record that so the image checks do not need the network.
+	local rel arch
+	rel="$LOCALREPO/dists/$OMAXIAN_APT_SUITE/Release"
+	arch=$(grep '^Architectures:' "$rel" || true)
+	mkdir -p "$R/usr/share/omaxian"
+	printf '%s\n' "$arch" > "$R/usr/share/omaxian/apt-architectures"
+	grep -qw all <<<"$arch" || die "local apt Release does not list architecture all ($arch). Run scripts/make-repo.sh (publish-binary-all) before the rootfs."
 	# LCOS-style fail-the-build "present" checks (scripts/check-present.sh).
 	bash "$TOPDIR/scripts/check-present.sh" "$R" "$FLAVOR"
 	# Package source list while apt lists still exist (exact suites).

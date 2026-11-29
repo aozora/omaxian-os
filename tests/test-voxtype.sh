@@ -25,14 +25,14 @@ else
 	echo "skip fetch tests: $REAL/$DEB not cached (run scripts/fetch-voxtype.sh)"
 fi
 
-# --- netinstall: base 6 groups (all on), full 7 (VoxType off)
+# --- netinstall: base 8 groups (Telegram+Discord share Internet applications), full 9 (VoxType off)
 bash scripts/gen-netinstall.sh config/optional-groups.list "$T/base.conf"
 bash scripts/gen-netinstall.sh config/optional-groups.list "$T/full.conf" config/optional-groups-full.list
 nb=$(grep -c '^    - name:' "$T/base.conf"); nf=$(grep -c '^    - name:' "$T/full.conf")
-[ "$nb" = 9 ] && ! grep -q voxtype "$T/base.conf" && ok "base netinstall: 9 groups, no VoxType" || bad "base groups=$nb"
-[ "$nf" = 10 ] && ok "full netinstall: 10 groups" || bad "full groups=$nf"
-sel=$(awk '/^    - name:/{n=$0} /selected:/{print n"|"$2}' "$T/full.conf")
-[ "$(grep -c '|true' <<<"$sel")" = 9 ] && grep -q 'VoxType.*|false' <<<"$sel" && ok "full: 9 groups preselected, VoxType unselected" || { bad "selected"; echo "$sel"; }
+[ "$nb" = 8 ] && ! grep -q voxtype "$T/base.conf" && ok "base netinstall: 8 groups, no VoxType" || bad "base groups=$nb"
+[ "$nf" = 9 ] && ok "full netinstall: 9 groups" || bad "full groups=$nf"
+sel=$(awk '/^    - name:/{n=$0} /^      selected:/{print n"|"$2}' "$T/full.conf")
+[ "$(grep -c '|true' <<<"$sel")" = 8 ] && grep -q 'VoxType.*|false' <<<"$sel" && ok "full: 8 groups preselected, VoxType unselected" || { bad "selected"; echo "$sel"; }
 grep -q 'netinstall.conf" "$TOPDIR/config/optional-groups.list"' scripts/build-packages.sh ||
 	grep -q 'gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" "$1/files' scripts/build-packages.sh && ok "package netinstall.conf (base) built from optional-groups.list only" || bad "build-packages"
 

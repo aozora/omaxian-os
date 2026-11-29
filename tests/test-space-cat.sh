@@ -14,23 +14,27 @@ FM=$S/usr/bin/omaxian-default-file-manager
 
 # 1 version / codename
 ( . config/build.conf
-  [ "$OMAXIAN_VERSION" = 0.3 ] && [ "$OMAXIAN_CODENAME" = "Space Cat" ] && [ "$OMAXIAN_CODENAME_ID" = space-cat ] ) \
-	&& ok "build.conf: 0.3 \"Space Cat\" (space-cat)" || bad "build.conf version/codename"
+  [ "$OMAXIAN_VERSION" = 0.4.0 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] ) \
+	&& ok "build.conf: 0.4.0 \"Tato Shippuden\" (tato-shippuden)" || bad "build.conf version/codename"
 ( . config/build.conf; for f in base full; do
 	v=$(echo "OMAXIAN_${OMAXIAN_VERSION}_${OMAXIAN_CODENAME_TAG}_$f" | tr 'a-z.-' 'A-Z__' | cut -c1-32)
-	[ "$v" = "OMAXIAN_0_3_SPACE_CAT_$(echo $f | tr a-z A-Z)" ] || exit 1; done ) \
-	&& ok "ISO volume ids OMAXIAN_0_3_SPACE_CAT_{BASE,FULL} (not truncated)" || bad "volid"
-( . config/build.conf; [ "$OMAXIAN_SHELL_REF" = v1.2.4 ] ) \
-	&& ok "Omaxian shell ref v1.2.4" || bad "shell ref"
-pin=$(. config/build.conf; printf %s "$OMAXIAN_SHELL_COMMIT")
-[ "$pin" = bdf53757b9916a631ac2f270a64f8f7fcc00d395 ] \
-	&& ok "Omaxian shell v1.2.4 pinned to bdf53757" || bad "shell commit"
-[ "$(dpkg-parsechangelog -l packages/omaxian-session/debian/changelog -S Version)" = 1.2.4-2 ] \
-	&& ok "omaxian-session changelog 1.2.4-2" || bad "session version"
+	[ "$v" = "OMAXIAN_0_4_0_TATO_$(echo $f | tr a-z A-Z)" ] || exit 1
+	[ ${#v} -le 32 ] || exit 1; done ) \
+	&& ok "ISO volume ids OMAXIAN_0_4_0_TATO_{BASE,FULL} (not truncated)" || bad "volid"
+( . config/build.conf; [ "$OMAXIAN_SHELL_REF" = v1.3.1 ] ) \
+	&& ok "Omaxian shell ref v1.3.1" || bad "shell ref"
+( . config/build.conf
+  if [ "$OMAXIAN_SHELL_PIN_STATUS" = pinned ]; then
+    [[ "$OMAXIAN_SHELL_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+  else
+    [ "$OMAXIAN_SHELL_PIN_STATUS" = pending-tag ] && [ -z "$OMAXIAN_SHELL_COMMIT" ]
+  fi ) && ok "shell pin is either pending-tag or a 40-hex v1.3.1 commit" || bad "shell pin status"
+[ "$(dpkg-parsechangelog -l packages/omaxian-session/debian/changelog -S Version)" = 1.3.1-1 ] \
+	&& ok "omaxian-session changelog 1.3.1-1" || bad "session version"
 [ "$(dpkg-parsechangelog -l packages/omaxian-strata/debian/changelog -S Version)" = 1.2.2-1 ] \
 	&& ok "omaxian-strata changelog 1.2.2-1" || bad "strata version"
-grep -q 'Space Cat\|space-cat' tools/diag/installvm.sh tools/diag/liveboot.sh && ! grep -rq 'trans-siberian' tools/diag/installvm.sh tools/diag/liveboot.sh \
-	&& ok "diag scripts use the 0.2 ISO names" || bad "diag ISO names"
+grep -q 'tato-shippuden' tools/diag/installvm.sh tools/diag/liveboot.sh && ! grep -q 'space-cat' tools/diag/installvm.sh tools/diag/liveboot.sh \
+	&& ok "diag scripts use the 0.4.0 ISO names" || bad "diag ISO names"
 
 # 2 no XFCE desktop / Thunar; the shell's XFCE deps stay
 L=$(grep -hvE '^\s*(#|$)' config/package-lists/*.list | sed 's/#.*//' | tr -s ' \t' '\n' | sed '/^$/d')

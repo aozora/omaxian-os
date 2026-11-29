@@ -1,3 +1,13 @@
+omaxian-firstboot (0.4.0) excalibur; urgency=medium
+
+  * Menu entry "Add optional apps" launches omaxian-optional-tui: a
+    search/filter multi-select that shows what is already installed and
+    paints itself with the current Omarchy theme colors. Install still
+    goes through omaxian-optional (the same apt, Flatpak and AppImage
+    backends). com.github.neithern.g4music is no longer in flatpaks.list.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 29 Nov 2026 12:00:00 +0100
+
 omaxian-firstboot (0.3.0) excalibur; urgency=medium
 
   * Rebuild for Omaxian OS 0.2 "Space Cat".

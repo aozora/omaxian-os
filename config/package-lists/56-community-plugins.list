@@ -5,7 +5,6 @@
 # calibrators are mutually exclusive.
 bluez
 bubblewrap
-cargo
 curl
 ffmpeg
 file
@@ -24,7 +23,6 @@ python3-gi
 python3-numpy
 python3-scipy
 qml6-module-qtmultimedia
-rustc
 socat
 util-linux
 v4l-utils

@@ -10,23 +10,30 @@ T=$(mktemp -d); trap 'rm -rf $T' EXIT
 G=config/optional-groups.list
 # 1 Telegram is no longer an apt package of any group
 ! grep -vE '^\s*(#|$)' $G config/optional-groups-full.list | cut -d'|' -f5 | grep -qw telegram-desktop && ok "telegram-desktop not in the apt groups" || bad "telegram-desktop still an apt package"
-grep -q '^chat-telegram|Telegram|[^|]*|true||org.telegram.desktop$' $G && ok "Telegram group: no apt packages, Flatpak org.telegram.desktop, preselected" || bad "Telegram group line"
+grep -q '^chat-telegram|Telegram|[^|]*|true||org.telegram.desktop|Internet applications$' $G && ok "Telegram group: no apt packages, Flatpak org.telegram.desktop, preselected, under Internet applications" || bad "Telegram group line"
 # 2 apt optional packages: 24 (22 base groups + 2 VoxType)
 n=$(grep -hvE '^\s*(#|$)' $G config/optional-groups-full.list | cut -d'|' -f5 | tr ' ' '\n' | grep . | sort -u | wc -l)
 [ "$n" = 24 ] && ok "24 optional apt packages" || bad "optional apt packages: $n (want 24)"
 # 3 netinstall.conf: the group's only entry is the pick marker (recorded and
 # stripped by omaxianpicks; Calamares 3.3 ignores post-install on packages)
 bash scripts/gen-netinstall.sh $G $T/ni.conf
-python3 - $T/ni.conf <<'PY' && ok "netinstall: Telegram = marker omaxian-pick:flatpak:org.telegram.desktop, no post-install" || bad "netinstall Telegram entry"
-import re,sys
-s=open(sys.argv[1]).read()
-g=s.split('- name: "Telegram"')[1].split('    - name: "')[0]
-assert 'selected: true' in g and 'critical: false' in g
-assert re.search(r'packages:\n        - "omaxian-pick:flatpak:org.telegram.desktop"\n', g), g
-assert 'post-install' not in s and 'pre-install' not in s
-assert 'telegram-desktop' not in s
+python3 - $T/ni.conf <<'PY' && ok "netinstall: Telegram visible, marker hidden, under Internet applications" || bad "netinstall Telegram entry"
+import sys, yaml
+d=yaml.safe_load(open(sys.argv[1]))
+inet=[g for g in d["groups"] if g["name"]=="Internet applications"]
+assert len(inet)==1 and inet[0]["expanded"] is True
+kids={s["name"]: s for s in inet[0]["subgroups"]}
+assert set(kids)=={"Telegram","Discord"}
+tg=kids["Telegram"]
+assert tg["selected"] is True and tg.get("hidden") is False
+hidden=tg["subgroups"]
+assert hidden[0]["hidden"] is True
+assert hidden[0]["packages"]==["omaxian-pick:flatpak:org.telegram.desktop"]
+text=open(sys.argv[1]).read()
+assert "post-install" not in text and "pre-install" not in text
+assert "telegram-desktop" not in text
 PY
-n=$(grep -c '^    - name: "' $T/ni.conf); [ "$n" = 9 ] && ok "netinstall: 9 groups (base)" || bad "groups: $n"
+n=$(grep -c '^    - name: "' $T/ni.conf); [ "$n" = 8 ] && ok "netinstall: 8 groups (base; Telegram and Discord share Internet applications)" || bad "groups: $n"
 # 4 optional-flatpaks.list for omaxian-firstboot / the full build
 bash scripts/gen-netinstall.sh --optional-flatpaks $G config/optional-groups-full.list $T/of.list
 [ "$(grep -v '^#' $T/of.list | tr '\n' ' ')" = "chat-telegram|org.telegram.desktop chat-discord|com.discordapp.Discord share-packet|io.github.nozwock.Packet gearlever|it.mijorus.gearlever " ] && ok "optional-flatpaks.list: Telegram, Discord, Packet, Gear Lever" || { bad "optional-flatpaks.list"; cat $T/of.list; }

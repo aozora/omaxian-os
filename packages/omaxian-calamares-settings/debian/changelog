@@ -1,3 +1,14 @@
+omaxian-calamares-settings (0.4.0) excalibur; urgency=medium
+
+  * Applications page: Telegram and Discord are subgroups of "Internet
+    applications". Flatpak, AppImage and Extra apps rows show the short
+    name; the omaxian-pick marker is a hidden child so it is recorded but
+    not displayed.
+  * New page netinstall@plugins lists optional community plugins. The
+    omaxianplugins job enables the ones that were picked.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 29 Nov 2026 12:00:00 +0100
+
 omaxian-calamares-settings (0.3.1) excalibur; urgency=medium
 
   * calamares-post runs omaxian-base's ensure-subids so the user Calamares

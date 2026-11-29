@@ -1,0 +1,5 @@
+---
+type:       "job"
+name:       "omaxianplugins"
+interface:  "python"
+script:     "main.py"
