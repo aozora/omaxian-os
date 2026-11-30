@@ -12,7 +12,7 @@ SUDO  ?= sudo -E
 FW    ?= uefi
 SECS  ?= 900
 
-.PHONY: all keys fetch packages repo rootfs-base rootfs-full base full iso-base iso-full test-base test-full package-sources publish-dry clean distclean
+.PHONY: all keys fetch packages repo rootfs-base rootfs-full base full iso-base iso-full test-base test-full package-sources lint-release publish-dry clean distclean
 all: base
 
 keys:
@@ -43,6 +43,9 @@ test-full:
 # From a built rootfs (preferred) or out/omaxian-*.packages + config/pins.
 package-sources:
 	bash tools/package-sources.sh
+# Pre-publish lint (pool bytes, deletes, glibc, codename quoting, community deps, VM waits).
+lint-release:
+	bash scripts/lint-release.sh
 publish-dry:
 	DRY_RUN=1 bash scripts/publish-r2.sh apt
 	DRY_RUN=1 bash scripts/publish-r2.sh iso

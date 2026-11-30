@@ -28,6 +28,11 @@ else
 	S3=(aws s3 --endpoint-url "$R2_ENDPOINT")
 fi
 DR=(); [ "$DRY_RUN" = 1 ] && DR=(--dryrun) && warn "DRY_RUN=1: nothing will be uploaded"
+# Pre-publish lint (scripts/lint-release.sh) before any upload: always for a real
+# publish, and for a credentialed dry run. The offline plan skips it (no network).
+if [ "$OFFLINE" = 0 ] && [ "${OMAXIAN_SKIP_LINT:-0}" != 1 ]; then
+	bash "$TOPDIR/scripts/lint-release.sh" || die "lint-release failed: nothing uploaded"
+fi
 # r2_plan sync|cp [--dryrun] <src> <s3://dst> [--cache-control X] [--delete]
 r2_plan() {
 	local op=$1; shift; [ "${1:-}" = --dryrun ] && shift
