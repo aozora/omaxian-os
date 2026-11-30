@@ -8,7 +8,7 @@ Rules-Requires-Root: no
 
 Package: omaxian-calamares-settings
 Architecture: all
-Depends: ${misc:Depends}, calamares, omaxian-branding, pkexec, rsync
+Depends: ${misc:Depends}, calamares, omaxian-branding, pkexec, rsync, xdg-utils
 Description: Calamares configuration for Omaxian OS live media
  sysvinit-aware module sequence (shellprocess + update-rc.d instead of
  services-systemd), removal of the live packages after install, GRUB for UEFI

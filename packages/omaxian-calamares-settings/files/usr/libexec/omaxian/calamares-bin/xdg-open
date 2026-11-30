@@ -1,0 +1,17 @@
+#!/bin/sh
+# xdg-open as seen by Calamares only (omaxian-install puts this directory first
+# in PATH). Calamares runs as root, where the browser refuses to start, so the
+# welcome page's link buttons did nothing: open the link as the user who ran
+# pkexec, inside their session.
+uid=${PKEXEC_UID:-0}
+if [ "$(id -u)" != 0 ] || [ "$uid" = 0 ]; then
+	exec /usr/bin/xdg-open "$@"
+fi
+user=$(id -nu "$uid") || exit 1
+home=$(getent passwd "$uid" | cut -d: -f6)
+cd "$home" 2>/dev/null || cd /
+exec /usr/sbin/runuser -u "$user" -- /usr/bin/env \
+	HOME="$home" USER="$user" LOGNAME="$user" PATH=/usr/local/bin:/usr/bin:/bin \
+	${OMAXIAN_SESSION_BUS:+DBUS_SESSION_BUS_ADDRESS="$OMAXIAN_SESSION_BUS"} \
+	${OMAXIAN_RUNTIME_DIR:+XDG_RUNTIME_DIR="$OMAXIAN_RUNTIME_DIR"} \
+	/usr/bin/xdg-open "$@"

@@ -1,3 +1,14 @@
+omaxian-calamares-settings (0.4.1) excalibur; urgency=medium
+
+  * The welcome page's "Omaxian Support" and "Known issues" buttons open the
+    browser: new calamares-bin/xdg-open runs xdg-open as the live user
+    instead of root. omaxian-install and the polkit rule pass the new
+    environment.
+  * File manager page: real screenshots of Strata and Folio replace the
+    drawn illustrations; tools/gen-fm-chooser-images.py is removed.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
 omaxian-calamares-settings (0.4.0) excalibur; urgency=medium
 
   * Applications page: Telegram and Discord are subgroups of "Internet

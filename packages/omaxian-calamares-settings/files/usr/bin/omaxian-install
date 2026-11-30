@@ -10,7 +10,11 @@ if pgrep -x calamares >/dev/null 2>&1; then
 	command -v i3-msg >/dev/null 2>&1 && i3-msg -q '[class="(?i)calamares"] focus' >/dev/null 2>&1
 	exit 0
 fi
-# absolute /usr/bin/env + both variables set: the live polkit rule
+# absolute /usr/bin/env + these variables in this order: the live polkit rule
 # (49-omaxian-live-installer.rules) only matches that exact command line.
+# calamares-bin/xdg-open opens Calamares' links as this user, using the two
+# OMAXIAN_ session values (named so root Calamares itself ignores them).
+B=/usr/libexec/omaxian/calamares-bin:/usr/sbin:/usr/bin:/sbin:/bin
 D=${DISPLAY:-:0}; X=${XAUTHORITY:-$HOME/.Xauthority}
-/usr/bin/pkexec /usr/bin/env DISPLAY="$D" XAUTHORITY="$X" calamares "$@"
+/usr/bin/pkexec /usr/bin/env DISPLAY="$D" XAUTHORITY="$X" PATH="$B" \
+	OMAXIAN_SESSION_BUS="${DBUS_SESSION_BUS_ADDRESS:-}" OMAXIAN_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" calamares "$@"
