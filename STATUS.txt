@@ -1,26 +1,17 @@
-Omaxian OS 0.4.0 "Tato Shippuden" — ready for review, not published
+Omaxian OS 0.4.1 "Tato Shippuden" — in development, not published
 
-Branch: cursor/omaxian-0.4.0-tato-shippuden-e93f
-Base: omaxian-os-build (previous release 0.3 "Space Cat")
+Branch: omaxian-0.4.0
+Base: omaxian-os-build
 
-Do not merge. Do not build ISOs here. Do not sign. Do not upload to R2.
-ISO build, UEFI/BIOS install tests and signing run on devtwo.
+Shell pin: v1.3.2, status pinned.
+Annotated tag 47839e6db2d33289e319c5bfc418343c261ad459.
+Peeled commit OMAXIAN_SHELL_COMMIT=d46ae5293cfd3437f38ef3320bb21b6290048254
+(git ls-remote refs/tags/v1.3.2^{}, 2026-11-30).
+App releases at that tag: folio and meeting-recorder = apps-71581d4; the others
+are unchanged (scripts/check-shell-pins.sh).
 
-Shell pin: v1.3.1, status pinned.
-Annotated tag edd38102e3c350b6e4df3a5ff029801b2d9ca52d.
-Peeled commit OMAXIAN_SHELL_COMMIT=9d2364bef7c1923ae7c614511f38745ee81e4ed8
-(git ls-remote refs/tags/v1.3.1^{}, 2026-11-29).
+VoxType 1.3.2-1: sha256, signature and binaries verified by
+scripts/fetch-voxtype.sh on 2026-11-30.
 
-App releases at that tag: local-ai 0.18.0 plus meeting-recorder, omareel,
-omawrite 0.7.8 = apps-aa86863; folio = apps-28faf1b; fantasi and flowtunes
-= apps-99b69ff; aether, cards, checkmate, hype, monologue, omacut, omaview,
-plain = apps-8dd1b71; omacalc and signed = apps-93d0514.
-disktree 1.5.0 has no upstream binary (host build, upstream 73bdbb3).
-OmaKeePick 0.1.10 upstream 0620561, daemon built on the image host.
-
-Strata: v1.2.2, still the latest non-prerelease as of 2026-11-29.
-
-Apt: reprepro cannot list architecture all. scripts/publish-binary-all.py
-adds main/binary-all and Architectures: amd64 all. scripts/sign-repo.sh
-signs with subkey 5CD4C2DB72E18C42DB59FD87F899ACD0AF4C4E75 from the local
-keyring. Run scripts/sign-repo.sh --export-public before make packages.
+One ISO (make iso). Not done yet: ISO build, UEFI/BIOS install tests, apt
+signing, upload to R2.

@@ -19,7 +19,7 @@ o=$(rows | awk -F'\t' '$5=="optional"{print $1}' | sort | tr '\n' ' ')
 rows | awk -F'\t' '$5=="optional" && $3=="url" && $6 !~ /^[0-9a-f]{64}$/{bad=1} END{exit bad}' && ok "pinned (url) optional rows carry a sha256" || bad "url rows without sha256"
 rows | awk -F'\t' '$5=="optional" && ($3=="payload" || $7==""){bad=1} END{exit bad}' && ok "every optional row has an upstream source and a label" || bad "optional row without source/label"
 # 2 netinstall: one unselected group with one unselected checkbox (subgroup) each
-bash scripts/gen-netinstall.sh config/optional-groups.list $T/ni.conf config/optional-groups-full.list --appimages $M
+bash scripts/gen-netinstall.sh config/optional-groups.list $T/ni.conf config/optional-groups-extra.list --appimages $M
 python3 - $T/ni.conf <<'PY' && ok "netinstall: Extra apps show short names; markers are hidden" || bad "netinstall extra apps"
 import sys, yaml
 d=yaml.safe_load(open(sys.argv[1]))
@@ -63,8 +63,8 @@ for g in d["groups"]:
 assert not any(n.startswith("omaxian-pick:") for n in names)
 assert "LocalSend" in names and "Cursor" in names and "Telegram" in names
 PY
-grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-packages.sh && grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-rootfs.sh \
-	&& ok "build wiring: base (calamares-settings) and full netinstall.conf" || bad "build wiring"
+grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-packages.sh \
+	&& ok "build wiring: calamares-settings netinstall.conf" || bad "build wiring"
 # 3 recording helper
 H=packages/omaxian-firstboot/files/usr/sbin/omaxian-optional-appimage
 OMAXIAN_FB_ROOT=$T/r sh $H select cursor && OMAXIAN_FB_ROOT=$T/r sh $H select cursor && OMAXIAN_FB_ROOT=$T/r sh $H select shotcut
@@ -134,9 +134,9 @@ PATH=$T/bin:/usr/bin:/bin OMAXIAN_APPIMAGE_MANIFEST=$T/m OMAXIAN_OPTIONAL_APPIMA
 [ ! -e $T/fetch/badsum/Bad.AppImage ] && [ ! -e $T/fetch/badsum/Bad.AppImage.part ] && grep -q "badsum: sha256 mismatch" $T/fetch.out && [ $rc = 1 ] && ok "fetch: sha256 mismatch rejected, rc=1 (retried)" || { bad "fetch badsum"; cat $T/fetch.out; }
 ! grep -q No.AppImage $T/curl.log && [ ! -d $T/fetch/notpicked ] && ok "fetch: unpicked optional row skipped" || bad "fetch notpicked"
 grep -q "?? unknown: no upstream URL" $T/fetch.out && ok "fetch: payload-only row reported" || bad "fetch payload row"
-# 6 full build payload filter: copies only bundled rows (no optional, no OpenSpot)
-grep -q 'class:-bundled} == optional' scripts/build-rootfs.sh && ! grep -q 'cp -a "$PAYLOADDIR/appimages"' scripts/build-rootfs.sh \
-	&& ok "full build copies only bundled manifest rows from payload/appimages" || bad "payload filter"
+# 6 image payload filter: only class "base" rows are copied
+grep -qF '${class:-} != base' scripts/build-rootfs.sh && ! grep -q 'cp -a "$PAYLOADDIR/appimages"' scripts/build-rootfs.sh \
+	&& ok "image build copies only class base rows from payload/appimages" || bad "payload filter"
 # 7 user first run: unpicked extra apps skipped
 grep -q 'optional-appimages.list' packages/omaxian-firstboot/files/usr/bin/omaxian-user-firstrun && ok "user firstrun honours the pick" || bad "user firstrun"
 # 8 class "pick" (Apps (AppImages), ticked by default)
@@ -164,5 +164,4 @@ HOME=$T/home XDG_DATA_HOME=$T/home/.local/share OMAXIAN_FB_ROOT=$R OMAXIAN_FIRST
 rm -rf $T/home; mkdir -p $T/home; rm $R/var/lib/omaxian/optional-appimages.list
 HOME=$T/home XDG_DATA_HOME=$T/home/.local/share OMAXIAN_FB_ROOT=$R OMAXIAN_FIRSTRUN_STDOUT=1 OMAXIAN_FIRSTRUN_NO_GEARLEVER=1 bash $U > $T/fr.out 2>&1
 [ -x $T/home/AppImages/pa-1.AppImage ] && [ -x $T/home/AppImages/pb-1.AppImage ] && ok "firstrun pick: no installer record -> both copied" || { bad "firstrun pick no record"; cat $T/fr.out; }
-grep -q 'class" = pick ] && ! appimage_pick_wanted' packages/omaxian-firstboot/files/usr/sbin/omaxian-firstboot && ok "full_offline_complete ignores unpicked pick rows" || bad "full offline pick"
 echo "$pass passed, $fail failed"; [ $fail = 0 ]

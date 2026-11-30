@@ -1,0 +1,59 @@
+#!/bin/sh
+# session-extras menu|welcome   (from /etc/X11/Xsession.d/39omaxian-session-extras)
+#   menu    : once per user, add "Welcome" and Setup > Plugins > "Change
+#             installed plugins" to the Omaxian Menu (user extension file,
+#             merged over the shell's menu; the user may edit or delete them).
+#   welcome : at the first login of an installed system (never in the live
+#             session), show the welcome window once per user.
+set -u
+H=${HOME:?}
+S="${XDG_STATE_HOME:-$H/.local/state}/omaxian"
+CMDLINE=${OMAXIAN_CMDLINE:-/proc/cmdline} # override: tests only
+case ${1:-} in
+menu)
+	[ -e "$S/menu-extras.done" ] && exit 0
+	M="$H/.config/omarchy/extensions/omarchy-menu.jsonc"
+	python3 - "$M" <<'PY' || exit 1
+import os, re, sys
+path = sys.argv[1]
+items = [
+    ("setup.plugin.change", '{"icon": "\U000f0431", "label": "Change installed plugins", "aliases": ["add plugins", "remove plugins"], "action": "omarchy-launch-floating-terminal-with-presentation omaxian-plugins"}'),
+    ("welcome", '{"icon": "\U000f02fd", "label": "Welcome", "aliases": ["welcome", "getting started"], "action": "omaxian-welcome"}'),
+]
+try:
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+except FileNotFoundError:
+    text = ""
+new = "".join('  "%s": %s,\n' % (k, v) for k, v in items if '"%s"' % k not in re.sub(r"(?m)^\s*//.*$", "", text))
+if not new:
+    sys.exit(0)
+if not text.strip():
+    text = "{\n" + new + "}\n"
+else:
+    # after the object's opening brace: the first line that starts with "{"
+    # (comment lines may contain braces)
+    m = re.search(r"(?m)^[ \t]*\{", text)
+    if not m:
+        sys.exit("session-extras: no object in " + path)
+    text = text[:m.end()] + "\n" + new + text[m.end():].lstrip("\n")
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w", encoding="utf-8") as fh:
+    fh.write(text)
+os.replace(path + ".tmp", path)
+PY
+	mkdir -p "$S" && : > "$S/menu-extras.done"
+	;;
+welcome)
+	[ -e "$S/welcome.done" ] && exit 0
+	grep -qw 'boot=live' "$CMDLINE" 2>/dev/null && exit 0
+	# i3 IPC up, then the Omaxian shell, then a short settle (first logins
+	# also seed the home and start the first-run jobs)
+	i=0; until i3-msg -t get_version >/dev/null 2>&1 || [ $i -ge 120 ]; do sleep 1; i=$((i+1)); done
+	i=0; until pgrep -u "$(id -u)" -x quickshell >/dev/null 2>&1 || [ $i -ge 90 ]; do sleep 1; i=$((i+1)); done
+	sleep "${OMAXIAN_WELCOME_SETTLE:-4}"
+	# marked as shown only once the window really appeared
+	omaxian-welcome && mkdir -p "$S" && : > "$S/welcome.done"
+	;;
+*) echo "usage: $0 menu|welcome" >&2; exit 2 ;;
+esac

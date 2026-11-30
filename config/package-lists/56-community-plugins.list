@@ -5,6 +5,7 @@
 # calibrators are mutually exclusive.
 bluez
 bubblewrap
+chezmoi
 curl
 ffmpeg
 file

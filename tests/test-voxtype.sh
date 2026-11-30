@@ -25,16 +25,18 @@ else
 	echo "skip fetch tests: $REAL/$DEB not cached (run scripts/fetch-voxtype.sh)"
 fi
 
-# --- netinstall: base 8 groups (Telegram+Discord share Internet applications), full 9 (VoxType off)
+# --- netinstall: the installer offers no VoxType group (it is preinstalled);
+# the extra list adds it to omaxian-optional only
 bash scripts/gen-netinstall.sh config/optional-groups.list "$T/base.conf"
-bash scripts/gen-netinstall.sh config/optional-groups.list "$T/full.conf" config/optional-groups-full.list
-nb=$(grep -c '^    - name:' "$T/base.conf"); nf=$(grep -c '^    - name:' "$T/full.conf")
-[ "$nb" = 8 ] && ! grep -q voxtype "$T/base.conf" && ok "base netinstall: 8 groups, no VoxType" || bad "base groups=$nb"
-[ "$nf" = 9 ] && ok "full netinstall: 9 groups" || bad "full groups=$nf"
-sel=$(awk '/^    - name:/{n=$0} /^      selected:/{print n"|"$2}' "$T/full.conf")
-[ "$(grep -c '|true' <<<"$sel")" = 8 ] && grep -q 'VoxType.*|false' <<<"$sel" && ok "full: 8 groups preselected, VoxType unselected" || { bad "selected"; echo "$sel"; }
-grep -q 'netinstall.conf" "$TOPDIR/config/optional-groups.list"' scripts/build-packages.sh ||
-	grep -q 'gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" "$1/files' scripts/build-packages.sh && ok "package netinstall.conf (base) built from optional-groups.list only" || bad "build-packages"
+nb=$(grep -c '^    - name:' "$T/base.conf")
+[ "$nb" = 8 ] && ! grep -q voxtype "$T/base.conf" && ok "installer netinstall: 8 groups, no VoxType" || bad "base groups=$nb"
+grep -q '^voice-voxtype|.*|false|voxtype omaxian-voxtype$' config/optional-groups-extra.list && ok "omaxian-optional still offers voice-voxtype" || bad "extra list"
+grep -q 'gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" "$1/files' scripts/build-packages.sh && ok "package netinstall.conf built from optional-groups.list only" || bad "build-packages"
+
+# --- preinstalled: image stage + published integration package
+grep -q '^stage voxtype s_voxtype$' scripts/build-rootfs.sh && grep -q 'fetch-voxtype.sh" "$R$d"' scripts/build-rootfs.sh \
+	&& ok "image build installs the verified VoxType .deb" || bad "rootfs stage"
+! grep -q 'omaxian-voxtype' scripts/make-repo.sh && ok "omaxian-voxtype is published in the apt repo" || bad "make-repo skips omaxian-voxtype"
 
 # --- omaxianoptional: offline-only packages are never pending
 M=packages/omaxian-calamares-settings/files/usr/lib/x86_64-linux-gnu/calamares/modules/omaxianoptional
@@ -49,19 +51,15 @@ P
 cat > "$T/run.py" <<P
 import sys; sys.path[:0] = ["$T/py", "$M"]
 import libcalamares, main
-libcalamares._g.update(rootMountPoint="$T/root", packageOperations=[{"install": sys.argv[2].split()}])
-inst = set(sys.argv[3].split())
+libcalamares._g.update(rootMountPoint="$T/root", packageOperations=[{"install": sys.argv[1].split()}])
+inst = set(sys.argv[2].split())
 main._installed = lambda root, p: p in inst
-main.OFFLINE_ONLY = sys.argv[1]
 print(main.run())
 print("\n".join(libcalamares.log))
 P
-printf 'voxtype\nomaxian-voxtype\n' > "$T/only"
 pend() { cat "$T/root/var/lib/omaxian/optional-pending.list" | tr '\n' ' '; }
-python3 "$T/run.py" "$T/only" "krita voxtype omaxian-voxtype" "krita voxtype omaxian-voxtype" >/dev/null && [ -z "$(pend)" ] && ok "optional: all installed -> nothing pending" || bad "all installed: $(pend)"
-o=$(python3 "$T/run.py" "$T/only" "krita voxtype omaxian-voxtype" "")
-[ "$(pend)" = "krita " ] && grep -q "W:.*voxtype" <<<"$o" && ok "optional: voxtype not installed -> warned, not pending (krita pending)" || bad "offline-only pending: $(pend)"
-python3 "$T/run.py" "$T/nonexistent" "krita voxtype" "" >/dev/null && [ "$(pend)" = "krita voxtype " ] && ok "optional: no offline-only list -> unchanged behaviour" || bad "no list: $(pend)"
+python3 "$T/run.py" "krita gimp" "krita gimp" >/dev/null && [ -z "$(pend)" ] && ok "optional: all installed -> nothing pending" || bad "all installed: $(pend)"
+python3 "$T/run.py" "krita gimp" "gimp" >/dev/null && [ "$(pend)" = "krita " ] && ok "optional: missing package -> pending" || bad "pending: $(pend)"
 
 # --- wrapper CPU selection
 W=packages/omaxian-voxtype/files/usr/bin/voxtype; L="$T/lib"; mkdir -p "$L"
@@ -73,6 +71,8 @@ cpu() { printf 'processor : 0\nflags\t\t: fpu sse2 %s\n' "$1" > "$T/cpu"; VOXTYP
 [ "$(cpu 'avx2 ssse3 sse4_1 sse4_2 popcnt cx16')" = "baseline --version" ] && ok "wrapper: avx2 without fma -> baseline" || bad "avx2 nofma"
 o=$(cpu 'sse3 cx16' 2>&1); rc=$?; [ $rc = 132 ] && case "$o" in *x86-64-v2*) true;; *) false;; esac && ok "wrapper: pre-v2 CPU (qemu64) -> clean error 132, no SIGILL" || bad "pre-v2: rc=$rc $o"
 [ "$(VOXTYPE_GPU=1 VOXTYPE_LIB=$L sh "$W" x)" = "vulkan x" ] && ok "wrapper: VOXTYPE_GPU=1 -> vulkan" || bad "vulkan"
+printf '#!/bin/sh\necho "$VOXTYPE_GGUF_WORKER"\n' > "$L/voxtype-vulkan"; : > "$L/voxtype-gguf-worker-vulkan"; chmod +x "$L/voxtype-gguf-worker-vulkan"
+[ "$(VOXTYPE_GPU=1 VOXTYPE_LIB=$L sh "$W")" = "$L/voxtype-gguf-worker-vulkan" ] && ok "wrapper: Vulkan GGUF worker exported" || bad "gguf worker"
 grep -q 'dpkg-divert --package omaxian-voxtype --add --rename' packages/omaxian-voxtype/debian/omaxian-voxtype.preinst &&
 	grep -q 'listpackage /usr/bin/voxtype' packages/omaxian-voxtype/debian/omaxian-voxtype.postrm && ok "diversion: added in preinst, removed only if ours" || bad "diversion"
 

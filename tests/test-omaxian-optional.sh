@@ -15,7 +15,7 @@ setup() {
 	S=$T/usr/share/omaxian; mkdir -p $S/payload/appimages $S/payload/debs $T/var/lib/omaxian $T/var/log $T/bin $T/usr/bin $T/usr/sbin
 	cp $P/usr/bin/omaxian-optional $P/usr/bin/omaxian-appimage-fetch $P/usr/bin/omaxian-user-firstrun $T/usr/bin/
 	cp $P/usr/sbin/omaxian-optional-appimage $T/usr/sbin/
-	cp config/optional-groups.list config/optional-groups-full.list $S/
+	cp config/optional-groups.list config/optional-groups-extra.list $S/
 	printf 'office\t*office*\tgithub\tx/office|re\tbase\nalpha\t*alpha*\tgithub\tx/alpha|re\nextra\t-\turl\thttps://x.example/Extra.AppImage\toptional\t-\tExtra: an extra app\n' > $S/appimages.manifest
 	# fake AppImage: --appimage-extract writes squashfs-root/{office.desktop,.DirIcon -> office.png}
 	cat > $S/payload/appimages/Office-1.AppImage <<'A'
@@ -62,7 +62,7 @@ OPT() { PATH=$T/bin:/usr/bin:/bin OMAXIAN_FB_ROOT=$T OMAXIAN_OPTIONAL_LOG=$T/var
 setup; out=$(OPT list)
 for g in browser-chromium mail-thunderbird graphics chat-telegram chat-discord share-packet gearlever containers virtualization voice-voxtype office alpha extra; do
 	grep -q "^  $g " <<<"$out" || bad "list misses $g"; done
-grep -q "^  containers .*\[not installed\]" <<<"$out" && grep -q "^  office .*in both ISOs" <<<"$out" && grep -q "^  extra .*extra app" <<<"$out" \
+grep -q "^  containers .*\[not installed\]" <<<"$out" && grep -q "^  office .*on the ISO" <<<"$out" && grep -q "^  extra .*extra app" <<<"$out" \
 	&& ok "list: 7 groups (incl. VoxType) and the AppImages with status" || { bad "list"; echo "$out"; }
 # 2 install containers: apt one package per run, Podman Desktop from Flathub, firstboot records updated
 OPT install containers >/dev/null 2>&1
@@ -131,7 +131,7 @@ rm -rf $T
 
 # 11 build wiring: OnlyOffice is class base; s_payload copies class base + omaxian-voxtype; firstboot ships the lists
 grep -P '^onlyoffice\t.*\tbase$' config/appimages.manifest >/dev/null && grep -q 'stage payload s_payload' scripts/build-rootfs.sh \
-	&& grep -q 'optional-groups-full.list" "$1/files/usr/share/omaxian/"' scripts/build-packages.sh && grep -q 'voxtype.pin' scripts/build-packages.sh \
+	&& grep -q 'optional-groups-extra.list" "$1/files/usr/share/omaxian/"' scripts/build-packages.sh && grep -q 'voxtype.pin' scripts/build-packages.sh \
 	&& grep -q '^Terminal=true' $P/usr/share/applications/omaxian-optional.desktop && grep -q '^Exec=omaxian-optional-tui$' $P/usr/share/applications/omaxian-optional.desktop \
 	&& ok "build wiring: class base, s_payload, group lists + voxtype pin in omaxian-firstboot, menu entry" || bad "build wiring"
 b=$(grep -vE '^\s*(#|$)' scripts/gen-netinstall.sh >/dev/null; bash scripts/gen-netinstall.sh config/optional-groups.list /dev/stdout --appimages config/appimages.manifest | grep -c 'omaxian-pick:appimage:onlyoffice')

@@ -5,6 +5,10 @@ omaxian-firstboot (0.4.1) excalibur; urgency=medium
     raises on the last screen cell, j, k and q can be typed in the search
     (arrows move, Esc quits), and the window stays open after an install
     until Enter is pressed.
+  * One ISO: remove the full-ISO offline completion and its pruning of
+    preinstalled Flatpaks.
+  * VoxType 1.3.2 pin; optional-groups-full.list is now
+    optional-groups-extra.list (omaxian-optional only).
 
  -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
 

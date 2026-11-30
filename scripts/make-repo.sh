@@ -26,8 +26,6 @@ ask-passphrase
 EOD
 sed -i '/ask-passphrase/d' "$LOCALREPO/conf/options"
 for deb in "$OUTDIR"/debs/*.deb; do
-	# full-ISO-only (needs the upstream voxtype .deb from the offline pool)
-	case "${deb##*/}" in omaxian-voxtype_*) continue;; esac
 	reprepro -b "$LOCALREPO" includedeb "$OMAXIAN_APT_SUITE" "$deb"
 done
 python3 "$TOPDIR/scripts/publish-binary-all.py" "$LOCALREPO" "$OMAXIAN_APT_SUITE"

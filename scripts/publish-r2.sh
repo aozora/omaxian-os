@@ -68,7 +68,7 @@ apt)
 	;;
 iso)
 	V=$(echo "$OMAXIAN_VERSION" | tr '~' '-')
-	for f in "$OUTDIR"/omaxian-*-"$V"-*.iso; do
+	for f in "$OUTDIR"/omaxian-"$V"-*.iso; do
 		[ -e "$f" ] || die "no ISOs for $V in $OUTDIR"
 		[ -f "$f.sha256" ] || die "missing sidecar $f.sha256"
 		"${S3[@]}" cp "${DR[@]}" "$f"        "s3://$ISO_BUCKET/releases/$V/$(basename "$f")"

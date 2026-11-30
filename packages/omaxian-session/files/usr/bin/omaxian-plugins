@@ -1,0 +1,19 @@
+#!/bin/sh
+# Menu > Setup > Plugins > "Change installed plugins": the shell's
+# omaxian-plugins.sh (TUI to add or remove community plugins), run from the
+# copy of the shell sources shipped in /usr/share/omaxian/src.
+#   OMAXIAN_PLUGINS_ROOT: path prefix for tests only
+R=${OMAXIAN_PLUGINS_ROOT:-}
+S=$R/usr/share/omaxian/src/omaxian-plugins.sh
+[ -x "$S" ] || { echo "omaxian-plugins: $S is missing" >&2; exit 1; }
+# The image ships without apt package lists, and the script installs plugin
+# dependencies without updating them first.
+case "${1:-}" in
+-h|--help) ;;
+*)
+	if ! ls "$R"/var/lib/apt/lists/*_Packages* >/dev/null 2>&1; then
+		echo "Refreshing the package lists (needed to install plugin dependencies)."
+		sudo apt-get update || echo "!! apt-get update failed: plugins with missing packages cannot be installed now."
+	fi ;;
+esac
+exec "$S" "$@"

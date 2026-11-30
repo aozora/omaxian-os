@@ -70,7 +70,10 @@ prep_omaxian-session() {
 	mkdir -p "$d/vendor/src"
 	# runtime pieces of the Omaxian repo (omarchy-quattro is only needed to
 	# render the home template; its themes are already inside it)
-	for x in scripts omaxian packaging version LICENSE README.md; do cp -a "$OMX/$x" "$d/vendor/src/"; done
+	for x in scripts omaxian packaging version LICENSE README.md omaxian-plugins.sh; do cp -a "$OMX/$x" "$d/vendor/src/"; done
+	# omaxian-plugins.sh looks for the plugin ports next to itself: point it at
+	# the filtered, pre-built set shipped as /usr/share/omaxian/community-plugins
+	ln -sfn ../community-plugins "$d/vendor/src/community-plugins"
 	bash "$TOPDIR/scripts/gen-home-template.sh" "$OMX" "$d/vendor/home-template"
 	rm -rf "$d/vendor/community-plugins"
 	mkdir -p "$d/vendor/community-plugins"
@@ -112,10 +115,10 @@ prep_omaxian-strata() {
 prep_omaxian-firstboot() {
 	mkdir -p "$1/files/usr/share/omaxian"
 	cp "$TOPDIR/config/flatpaks.list" "$TOPDIR/config/appimages.manifest" "$TOPDIR/config/optional-groups.list" \
-		"$TOPDIR/config/optional-groups-full.list" "$1/files/usr/share/omaxian/"
-	# omaxian-optional: VoxType on a base install = this pinned upstream .deb
-	# (the build verifies its signature, scripts/fetch-voxtype.sh) + the
-	# omaxian-voxtype .deb from /usr/share/omaxian/payload/debs
+		"$TOPDIR/config/optional-groups-extra.list" "$1/files/usr/share/omaxian/"
+	# omaxian-optional: VoxType for systems from an older ISO = this pinned
+	# upstream .deb (the build verifies its signature, scripts/fetch-voxtype.sh)
+	# + the omaxian-voxtype .deb
 	printf 'VOXTYPE_URL=https://github.com/%s/releases/download/v%s/voxtype_%s-%s_amd64.deb\nVOXTYPE_SHA256=%s\n' \
 		"$VOXTYPE_REPO" "$VOXTYPE_VERSION" "$VOXTYPE_VERSION" "$VOXTYPE_DEB_REV" "$VOXTYPE_DEB_SHA256" \
 		> "$1/files/usr/share/omaxian/voxtype.pin"
@@ -131,7 +134,7 @@ prep_omaxian-calamares-settings() {
 	python3 "$TOPDIR/scripts/gen-plugin-netinstall.py" "$plugins" \
 		"$1/files/etc/calamares/modules/netinstall-plugins.conf"
 }
-prep_omaxian-voxtype() { # integration only; the upstream .deb is fetched by build-rootfs (full)
+prep_omaxian-voxtype() { # integration only; the upstream .deb is fetched by build-rootfs
 	local v; v=$(sed -n '1s/.*(\([^-)]*\).*/\1/p' "$1/debian/changelog")
 	[ "$v" = "$VOXTYPE_VERSION" ] || die "omaxian-voxtype changelog ($v) != VOXTYPE_VERSION ($VOXTYPE_VERSION)"
 }

@@ -1,0 +1,6 @@
+# Optional groups offered after installation only (omaxian-optional), never by
+# the installer. Same format as optional-groups.list.
+#  voxtype + omaxian-voxtype: preinstalled since 0.4.1; this entry adds them to
+#  systems installed from an older ISO. Upstream .deb (pinned, signature-verified
+#  by scripts/fetch-voxtype.sh) + Omaxian's X11/sysvinit integration.
+voice-voxtype|Voice dictation (VoxType)|Speech-to-text (Whisper); Super+Ctrl+V dictates to the clipboard. Speech model downloaded on first use (needs internet). Large: ~1 GB installed|false|voxtype omaxian-voxtype

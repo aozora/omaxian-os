@@ -1,5 +1,4 @@
-# Flathub app IDs. Base ISO: installed by omaxian-firstboot when online.
-# Full ISO: preinstalled at build time (system-wide).
+# Flathub app IDs, installed (system-wide) by omaxian-firstboot when online.
 # Packet, Gear Lever, Discord and Telegram are optional groups (installer
 # checkboxes, ticked by default): config/optional-groups.list, field 6.
 ch.protonmail.protonmail-bridge

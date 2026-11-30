@@ -23,7 +23,7 @@ sys.exit(0 if ok else 1)
 PY
 	then plug=$(dirname "$man"); break; fi
 done
-[ -n "$plug" ] || die "OmaKeePick plugin is not in $STAGE (shell v1.3.1 community-plugins)"
+[ -n "$plug" ] || die "OmaKeePick plugin is not in $STAGE (shell v1.3.2 community-plugins)"
 ver=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$plug/manifest.json")
 [ "$ver" = "0.1.10" ] || die "OmaKeePick manifest is $ver; 0.4.0 requires 0.1.10"
 if [ -f "$plug/.omaxian-upstream-commit" ]; then

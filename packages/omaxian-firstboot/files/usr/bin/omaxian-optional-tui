@@ -105,7 +105,7 @@ def share_dir():
 def load_items():
     share = share_dir()
     items = []
-    for name in ("optional-groups.list", "optional-groups-full.list"):
+    for name in ("optional-groups.list", "optional-groups-extra.list"):
         path = os.path.join(share, name)
         if not os.path.isfile(path):
             continue
@@ -147,7 +147,7 @@ def installed_state(item):
     share = share_dir()
     if item["kind"] == "group":
         path = ""
-        for name in ("optional-groups.list", "optional-groups-full.list"):
+        for name in ("optional-groups.list", "optional-groups-extra.list"):
             cand = os.path.join(share, name)
             if not os.path.isfile(cand):
                 continue

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Omaxian OS 0.4.0 "Tato Shippuden": offline checks for the release delta.
+# Omaxian OS 0.4.1 "Tato Shippuden": offline checks for the release delta.
 # Hermetic aside from a tiny local reprepro (no ISO, no signing key, no network
 # except nothing: the apt fixture is file://).
 set -u
@@ -11,9 +11,9 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
 # versions and codename already covered in test-space-cat.sh; re-state the pin.
 ( . config/build.conf
-  [ "$OMAXIAN_VERSION" = 0.4.0 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
-    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.1 ] ) \
-  && ok "0.4.0 Tato Shippuden, shell v1.3.1" || bad "version/shell"
+  [ "$OMAXIAN_VERSION" = 0.4.1 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
+    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.2 ] ) \
+  && ok "0.4.1 Tato Shippuden, shell v1.3.2" || bad "version/shell"
 
 # wifi file is exact
 printf '%s\n' '[connection]' 'wifi.powersave = 2' > "$T/wifi.want"
@@ -163,13 +163,13 @@ PY
 # shell pin checks against a fixture
 FIX=$T/shell
 mkdir -p "$FIX/community-plugins/mirecad.omakeepick"
-echo v1.3.1 > "$FIX/version"
+echo v1.3.2 > "$FIX/version"
 pin() { mkdir -p "$FIX/community-apps/$1"; printf 'url=https://github.com/aozora/omaxian/releases/download/%s/%s.tar.gz\n' "$2" "$1" > "$FIX/community-apps/$1/.omaxian-prebuilt"; }
 pin omarchy-local-ai apps-aa86863
-pin omarchy-meeting-recorder apps-aa86863
+pin omarchy-meeting-recorder apps-71581d4
 pin omareel apps-aa86863
 pin omawrite apps-aa86863
-pin folio apps-28faf1b
+pin folio apps-71581d4
 pin fantasi apps-99b69ff
 pin flowtunes apps-99b69ff
 for a in aether cards checkmate hype monologue omacut omaview plain; do pin "$a" apps-8dd1b71; done
@@ -186,13 +186,13 @@ bash scripts/check-shell-pins.sh "$FIX" "$T/versions.txt" >/dev/null \
   && grep -qx 'omakeepick 0.1.10' "$T/versions.txt" \
   && grep -qx 'omarchy-local-ai 0.18.0' "$T/versions.txt" \
   && grep -qx 'disktree 1.5.0' "$T/versions.txt" \
-  && grep -q 'shell-commit 9d2364bef7c1923ae7c614511f38745ee81e4ed8' "$T/versions.txt" \
-  && ok "shell pin check: v1.3.1, local-ai 0.18.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
+  && grep -q 'shell-commit d46ae5293cfd3437f38ef3320bb21b6290048254' "$T/versions.txt" \
+  && ok "shell pin check: v1.3.2, local-ai 0.18.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
 echo 'url=https://github.com/aozora/omaxian/releases/download/apps-8dd1b71/omarchy-local-ai.tar.gz' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
 bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-aa86863"
 printf 'url=https://github.com/aozora/omaxian/releases/download/apps-aa86863/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-echo v1.3.0 > "$FIX/version"
-bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.0" || ok "shell pin rejects anything but v1.3.1"
+echo v1.3.1 > "$FIX/version"
+bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.1" || ok "shell pin rejects anything but v1.3.2"
 
 # prebuild keeps a supplied binary and replaces the compiler installer
 PK=$T/stage/mirecad.omakeepick

@@ -1,0 +1,27 @@
+#!/bin/sh
+# The Omaxian OS welcome window (Quickshell). Shown at the first login
+# (/usr/libexec/omaxian/session-extras) and from the Omaxian Menu > Welcome.
+# Text and buttons: /usr/share/omaxian/welcome/content.json.
+# Exit status 0 once the window is on screen.
+D=${OMAXIAN_WELCOME_DIR:-/usr/share/omaxian/welcome}
+W='[title="^Welcome to Omaxian OS$"]'
+show() { i3-msg -q "$W floating enable, move workspace current, move position center, focus" >/dev/null 2>&1; }
+show && exit 0
+# colours of the current theme (same lookup order as omaxian-optional-tui)
+name=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)
+for c in "$HOME/.local/state/omarchy/current/theme/colors.toml" \
+	"$HOME/.config/omarchy/current/theme/colors.toml" \
+	${name:+"$HOME/.config/omarchy/themes/$name/colors.toml" "$HOME/.local/share/omarchy/themes/$name/colors.toml"}; do
+	[ -f "$c" ] && { export OMAXIAN_WELCOME_COLORS="$c"; break; }
+done
+# the buttons run omarchy-* commands
+export OMARCHY_PATH="${OMARCHY_PATH:-$HOME/.local/share/omarchy}"
+export PATH="$OMARCHY_PATH/bin:$PATH"
+# already starting (window not mapped yet): only wait for it
+pgrep -u "$(id -u)" -f "quickshell -p $D\$" >/dev/null 2>&1 || setsid -f quickshell -p "$D" >/dev/null 2>&1 </dev/null
+i=0
+while [ $i -lt 40 ]; do
+	sleep 0.5; show && exit 0; i=$((i+1))
+done
+echo "omaxian-welcome: the window did not appear (see: quickshell -p $D)" >&2
+exit 1

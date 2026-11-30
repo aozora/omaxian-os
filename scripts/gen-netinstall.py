@@ -180,7 +180,7 @@ def emit_appimages(lines, manifest):
         die("no optional AppImages in " + manifest)
     emit_visible(
         lines, 4, "Apps (AppImages)",
-        "AppImages copied into ~/AppImages (bundled in the full ISO; downloaded after install, once online, from the base ISO)",
+        "AppImages copied into ~/AppImages (downloaded after install, once online)",
         "true", [], [], extra_keys=(("expanded", "true"),),
     )
     lines.append("      subgroups:")
@@ -209,7 +209,7 @@ required: false
 label:
     sidebar: "Applications"
     sidebar[it]: "Applicazioni"
-    title: "Optional applications (installed from the network or the offline pool)"
+    title: "Optional applications (installed from the network)"
     title[it]: "Applicazioni opzionali (installate dalla rete o dal pacchetto offline)"
 groups:
 """

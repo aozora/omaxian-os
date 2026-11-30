@@ -1,12 +1,12 @@
 #!/bin/bash
 # config/optional-groups.list -> Calamares netinstall.conf (local groups)
 #   gen-netinstall.sh <optional-groups.list> <netinstall.conf> [more.list ...] [--appimages <appimages.manifest>]
-# (the full ISO adds config/optional-groups-full.list; --appimages adds the
+# (extra lists are appended in order; --appimages adds the
 # "Apps (AppImages)" group, one ticked checkbox per class "pick" row, and the
 # "Extra apps (downloaded after install)" group: one unselected checkbox per
 # class "optional" row of the manifest)
 #   gen-netinstall.sh --optional-flatpaks <list> [more.list ...] <out>
-# writes "group-id|app-id" lines (field 6) for omaxian-firstboot / the full build
+# writes "group-id|app-id" lines (field 6) for omaxian-firstboot
 #
 # Field 7 of a group line (optional) is a parent name. Rows that share one
 # are subgroups of that parent ("Internet applications" holds Telegram and

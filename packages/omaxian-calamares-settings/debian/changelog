@@ -6,6 +6,7 @@ omaxian-calamares-settings (0.4.1) excalibur; urgency=medium
     environment.
   * File manager page: real screenshots of Strata and Folio replace the
     drawn illustrations; tools/gen-fm-chooser-images.py is removed.
+  * omaxianoptional: drop the offline-pool handling of the removed full ISO.
 
  -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
 

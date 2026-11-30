@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.1 "Tato Shippuden" (Unreleased)
+
+- Omaxian shell **v1.3.2** (commit `d46ae5293cfd3437f38ef3320bb21b6290048254`):
+  app grid under Menu > Apps, Chezmoi Hound plugin, Folio 0.7.6 and meeting
+  recorder 1.9.0 (`apps-71581d4`).
+- **One ISO**, `omaxian-<version>-<codename>-amd64.iso`; the full ISO is gone
+  (`make iso`, `build-rootfs.sh` and `build-iso.sh` take no flavor).
+- **VoxType 1.3.2** preinstalled; `omaxian-voxtype` is published in the apt repo.
+  The speech model is downloaded on first use.
+- Omaxian Menu > Setup > Plugins > **Change installed plugins**
+  (`omaxian-plugins`).
+- **Welcome window** at the first login of an installed system (also Menu >
+  Welcome).
+- Fix: the installer's "Omaxian Support" and "Known issues" buttons open the
+  browser.
+- Fix: "Add optional apps" closed at once.
+- Installer: real screenshots of Strata and Folio on the file manager page.
+
 ## 0.4.0 "Tato Shippuden" (Unreleased / draft)
 
 Previous release: 0.3 "Space Cat".

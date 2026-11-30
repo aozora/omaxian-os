@@ -10,7 +10,7 @@ Rules-Requires-Root: no
 Package: omaxian-session
 Architecture: all
 Depends: ${misc:Depends},
- git, rsync, ca-certificates, curl, jq, i3-wm, picom, dbus-x11, x11-utils,
+ git, rsync, ca-certificates, curl, jq, whiptail, chezmoi, i3-wm, picom, dbus-x11, x11-utils,
  x11-xserver-utils, x11-xkb-utils, kitty, dunst, libnotify-bin, network-manager,
  bluez, rfkill, pulseaudio-utils, brightnessctl, upower, feh, hsetroot, i3lock,
  xss-lock, xdotool, xclip, xsettingsd, python3, python3-xlib, python3-i3ipc,

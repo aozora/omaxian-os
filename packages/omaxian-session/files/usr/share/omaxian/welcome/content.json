@@ -1,0 +1,40 @@
+{
+  "title": "Welcome to Omaxian OS",
+  "intro": "A few things to set up after installing. You can reopen this window from the Omaxian Menu (Super+Space) > Welcome.",
+  "sections": [
+    {
+      "title": "Install more apps",
+      "text": "Browsers, mail, graphics, chat, containers, virtualization and AppImages that are not installed yet. Needs an internet connection.\nAlso in the app list: Add optional apps.",
+      "buttons": [
+        { "label": "Add optional apps", "command": "omarchy-launch-tui omaxian-optional-tui" }
+      ]
+    },
+    {
+      "title": "Voice dictation (VoxType)",
+      "text": "1. Download a speech model once (base.en is about 142 MB; needs internet).\n2. Press Super+Ctrl+V to start recording and again to stop.\n3. Paste the text with Ctrl+V (Shift+Insert in terminals).\nSystems upgraded from 0.4.0: first add Voice dictation under Add optional apps.",
+      "buttons": [
+        { "label": "Choose a speech model", "command": "omarchy-launch-tui sh -c 'voxtype setup model; echo; echo \"Press Super+Ctrl+V to dictate. Enter closes this window.\"; read -r _'" }
+      ]
+    },
+    {
+      "title": "Shell plugins",
+      "text": "Add or remove community plugins for the bar and the desktop.\nAlso in the Omaxian Menu: Setup > Plugins > Change installed plugins.",
+      "buttons": [
+        { "label": "Change installed plugins", "command": "omarchy-launch-floating-terminal-with-presentation omaxian-plugins" }
+      ]
+    },
+    {
+      "title": "Getting around",
+      "text": "Super+Space          Omaxian Menu\nSuper+K              all keyboard shortcuts\nSuper+Return         terminal\nSuper+Shift+Return   web browser\nSuper+Shift+F        file manager\nSuper+W              close the window\nSuper+Ctrl+S         settings",
+      "buttons": []
+    },
+    {
+      "title": "Help",
+      "text": "Documentation, source code and bug reports.",
+      "buttons": [
+        { "label": "Omaxian Support", "command": "xdg-open https://github.com/aozora/omaxian-os" },
+        { "label": "Known issues", "command": "xdg-open https://github.com/aozora/omaxian-os/issues" }
+      ]
+    }
+  ]
+}

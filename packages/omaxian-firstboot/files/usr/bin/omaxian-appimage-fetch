@@ -7,7 +7,7 @@
 # omaxian-optional-appimage). A sha256 column other than "-" must match.
 # Rows of class "pick" (installer checkbox, ticked by default) are fetched
 # unless the installer recorded the picks without them (no record = picked).
-# Rows of class "base" (OnlyOffice) ship in both ISOs: not downloaded while
+# Rows of class "base" (OnlyOffice) ship in the ISO: not downloaded while
 # the bundled copy is in the payload (Gear Lever updates it once integrated).
 #   OMAXIAN_APPIMAGE_ONLY="id ..."  fetch only these ids (omaxian-optional);
 #                                   an optional id listed here counts as picked

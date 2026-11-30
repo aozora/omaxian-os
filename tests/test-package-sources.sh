@@ -25,7 +25,7 @@ printf '%s\n' \
 	> "$T/pkgs"
 
 OUTDIR=$T/out BUILDDIR=$T/build TOPDIR=$PWD \
-	bash "$S" --packages "$T/pkgs" --flavor base --version 0.2.1 --out "$T/out.md"
+	bash "$S" --packages "$T/pkgs" --version 0.2.1 --out "$T/out.md"
 [ -s "$T/out.md" ] && ok "wrote markdown from a packages file" || bad "no markdown written"
 
 # inferred origins (no apt lists)
@@ -63,7 +63,7 @@ bin=folio-x/folio
 arch=x86_64
 PIN
 OUTDIR=$T/out BUILDDIR=$T/build TOPDIR=$PWD \
-	bash "$S" --packages "$T/pkgs" --flavor base --version 0.2.1 \
+	bash "$S" --packages "$T/pkgs" --version 0.2.1 \
 		--community-apps "$T/apps" --out "$T/out2.md"
 grep -Fq '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' "$T/out2.md" \
 	&& grep -q 'folio' "$T/out2.md" \
@@ -79,7 +79,7 @@ printf 'Package: bash\nVersion: 5.2.37-1+b3\n\n' > \
 printf 'bash\t5.2.37-1+b3\n' > "$T/from-root.packages"
 # We need dpkg-query --admindir to list bash. The status above is enough.
 OUTDIR=$T/out BUILDDIR=$T/build TOPDIR=$PWD \
-	bash "$S" --rootfs "$T/root" --lists "$T/lists" --flavor base --version 0.2.1 --out "$T/out3.md"
+	bash "$S" --rootfs "$T/root" --lists "$T/lists" --version 0.2.1 --out "$T/out3.md"
 grep -q 'excalibur-security' "$T/out3.md" \
 	&& ok "apt list file name yields excalibur-security" \
 	|| { bad "security suite not used: $(grep -A2 '## ' "$T/out3.md" | head)"; }

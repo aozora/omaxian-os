@@ -1,5 +1,8 @@
 # Why the base ISO is 3.5 GB, and how to shrink it
 
+> 0.4.1: there is one ISO, and VoxType (about 1 GB installed, ~500 MB .deb) is now on
+> it. Expect about 3.8 GB. The measurements below predate this.
+
 Measured on build/rootfs-base (2026-10-24): 2256 packages, about 8.5 GiB installed
 (dpkg Installed-Size), 9.3 GiB on disk. The squashfs is about 3.4 GiB and the ISO 3.36 GiB
 (3 521 845 248 bytes).

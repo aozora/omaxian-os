@@ -5,19 +5,16 @@
 #   github   source = owner/repo|asset-regex      (latest release asset)
 #   json     source = url|jq-filter               (URL returning JSON with download URL)
 #   url      source = direct stable download URL
-#   payload  no known upstream URL: only the bundled copy (full ISO) is used
+#   payload  no known upstream URL: only a bundled copy is used
 # class:
-#   bundled  (default) copied from payload/appimages/ into the full ISO and
-#            refreshed by omaxian-firstboot when online (the base ISO
-#            downloads them at first boot)
-#   base     copied into BOTH ISOs (OnlyOffice). Never downloaded by
-#            omaxian-firstboot while the bundled copy is there; updates come
-#            from Gear Lever like any integrated AppImage
-#   pick     like bundled (in the full ISO payload) but an installer checkbox,
-#            ticked by default ("Apps (AppImages)"): only the picked ones are
-#            downloaded (base ISO, at first boot) or copied to ~/AppImages.
+#   bundled  (default) downloaded by omaxian-firstboot once online
+#   base     copied into the ISO from payload/appimages/ (OnlyOffice). Never
+#            downloaded by omaxian-firstboot while the bundled copy is there;
+#            updates come from Gear Lever like any integrated AppImage
+#   pick     like bundled but an installer checkbox, ticked by default
+#            ("Apps (AppImages)"): only the picked ones are downloaded.
 #            No pick record (not installed by Calamares) = picked.
-#   optional NOT in any ISO. Offered unselected on the installer's
+#   optional NOT in the ISO. Offered unselected on the installer's
 #            Applications page ("Extra apps (downloaded after install)", one
 #            checkbox each, scripts/gen-netinstall.sh); omaxian-firstboot
 #            downloads the picked ones once online (pending until then).

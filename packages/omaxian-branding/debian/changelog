@@ -1,3 +1,9 @@
+omaxian-branding (0.4.1) excalibur; urgency=medium
+
+  * GRUB theme, Plymouth and Calamares branding strings say 0.4.1.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
 omaxian-branding (0.4.0) excalibur; urgency=medium
 
   * 0.4.0 "Tato Shippuden": GRUB theme, Plymouth and Calamares branding

@@ -1,3 +1,15 @@
+omaxian-session (1.3.2-1) excalibur; urgency=medium
+
+  * Omaxian shell v1.3.2 (tag v1.3.2 on https://github.com/aozora/omaxian):
+    app grid for Menu > Apps, new Chezmoi Hound plugin, meeting recorder
+    1.9.0 and Folio 0.7.6. Depends on chezmoi for the new plugin.
+  * New omaxian-plugins (the shell's omaxian-plugins.sh): Menu > Setup >
+    Plugins > "Change installed plugins".
+  * New omaxian-welcome: a welcome window shown once per user at the first
+    login of an installed system, also in the Omaxian Menu.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
 omaxian-session (1.3.1-1) excalibur; urgency=medium
 
   * Omaxian shell v1.3.1 (tag v1.3.1 on https://github.com/aozora/omaxian).

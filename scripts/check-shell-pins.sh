@@ -1,9 +1,8 @@
 #!/bin/bash
-# Fail the package build unless the vendored shell is the pinned v1.3.1
+# Fail the package build unless the vendored shell is the pinned v1.3.2
 # commit's tree and the community app releases match that tag:
-#   omarchy-local-ai 0.18.0, omarchy-meeting-recorder, omareel, omawrite 0.7.8
-#     -> apps-aa86863
-#   folio -> apps-28faf1b
+#   omarchy-local-ai 0.18.0, omareel, omawrite 0.7.8 -> apps-aa86863
+#   folio, omarchy-meeting-recorder -> apps-71581d4
 #   fantasi, flowtunes -> apps-99b69ff
 #   aether, cards, checkmate, hype, monologue, omacut, omaview, plain
 #     -> apps-8dd1b71
@@ -16,22 +15,22 @@ SRC=${1:?omaxian source}
 OUT=${2:?version file}
 [ -f "$SRC/version" ] || die "no $SRC/version (fetch the shell first)"
 got=$(tr -d '[:space:]' < "$SRC/version")
-[ "$got" = "v1.3.1" ] || die "vendored shell version is $got, need v1.3.1"
+[ "$got" = "v1.3.2" ] || die "vendored shell version is $got, need v1.3.2"
 head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)
 if [ -n "$head" ] && [ -n "${OMAXIAN_SHELL_COMMIT:-}" ] && [ "$head" != "$OMAXIAN_SHELL_COMMIT" ]; then
 	die "vendored shell is $head, pin is $OMAXIAN_SHELL_COMMIT"
 fi
 
-python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.1"
+python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.2"
 import os, re, sys
 src = sys.argv[1]
 apps = os.path.join(src, "community-apps")
 expect = {
     "omarchy-local-ai": "apps-aa86863",
-    "omarchy-meeting-recorder": "apps-aa86863",
+    "omarchy-meeting-recorder": "apps-71581d4",
     "omareel": "apps-aa86863",
     "omawrite": "apps-aa86863",
-    "folio": "apps-28faf1b",
+    "folio": "apps-71581d4",
     "fantasi": "apps-99b69ff",
     "flowtunes": "apps-99b69ff",
     "aether": "apps-8dd1b71",
@@ -107,12 +106,12 @@ omakeepick 0.1.10
 omarchy-local-ai 0.18.0
 omawrite 0.7.8
 disktree 1.5.0
-apps-aa86863 omarchy-local-ai omarchy-meeting-recorder omareel omawrite
-apps-28faf1b folio
+apps-aa86863 omarchy-local-ai omareel omawrite
+apps-71581d4 folio omarchy-meeting-recorder
 apps-99b69ff fantasi flowtunes
 apps-8dd1b71 aether cards checkmate hype monologue omacut omaview plain
 apps-93d0514 omacalc signed
-shell v1.3.1
+shell v1.3.2
 shell-commit ${OMAXIAN_SHELL_COMMIT}
 EOF
-msg "shell pins ok: v1.3.1 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.18.0, disktree 1.5.0 host-built, OmaKeePick 0.1.10"
+msg "shell pins ok: v1.3.2 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.18.0, disktree 1.5.0 host-built, OmaKeePick 0.1.10"

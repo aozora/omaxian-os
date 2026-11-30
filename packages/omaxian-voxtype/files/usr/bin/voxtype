@@ -1,8 +1,15 @@
 #!/bin/sh
 # Omaxian OS: CPU-adaptive VoxType launcher (replaces the diverted upstream
-# wrapper, /usr/bin/voxtype.upstream, which assumes AVX2 on every x86_64 CPU).
+# wrapper, /usr/bin/voxtype.upstream: this one also checks FMA and refuses CPUs
+# below x86-64-v2).
 L="${VOXTYPE_LIB:-/usr/lib/voxtype}"
-if [ "${VOXTYPE_GPU:-}" = 1 ] && [ -x "$L/voxtype-vulkan" ]; then exec "$L/voxtype-vulkan" "$@"; fi
+if [ "${VOXTYPE_GPU:-}" = 1 ] && [ -x "$L/voxtype-vulkan" ]; then
+  # GGUF models run in a worker process: the Vulkan one, as upstream does (1.3+)
+  if [ -z "${VOXTYPE_GGUF_WORKER:-}" ] && [ -x "$L/voxtype-gguf-worker-vulkan" ]; then
+    export VOXTYPE_GGUF_WORKER="$L/voxtype-gguf-worker-vulkan"
+  fi
+  exec "$L/voxtype-vulkan" "$@"
+fi
 flags=$(grep -m1 '^flags' "${OMAXIAN_CPUINFO:-/proc/cpuinfo}" 2>/dev/null)
 has() { case " $flags " in *" $1 "*) return 0;; esac; return 1; }
 if has avx512f && [ -x "$L/voxtype-avx512" ]; then exec "$L/voxtype-avx512" "$@"; fi
