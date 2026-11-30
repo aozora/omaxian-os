@@ -2,25 +2,17 @@
 # Fail the rootfs build if must-have paths or packages did not land.
 # Style: LCOS live-build hooks 0110–0114 (grub-install, icon/theme, greeter, apps).
 #
-#   check-present.sh <rootfs> [base|full]
+#   check-present.sh <rootfs>
 #
-# Flavor defaults to "full" when <rootfs>/var/lib/omaxian/full-offline exists,
-# otherwise "base". Prints every missing item, then exits non-zero.
+# Prints every missing item, then exits non-zero.
 # File checks are enough for a hermetic test root; package checks run only
 # when <rootfs>/var/lib/dpkg/status is present.
 set -euo pipefail
 
-usage() { echo "usage: $0 <rootfs> [base|full]" >&2; exit 2; }
-[ $# -ge 1 ] || usage
+usage() { echo "usage: $0 <rootfs>" >&2; exit 2; }
+[ $# = 1 ] || usage
 R=$1
 [ -d "$R" ] || { echo "xx check-present: not a directory: $R" >&2; exit 2; }
-
-if [ -n "${2:-}" ]; then
-	FLAVOR=$2
-else
-	if [ -e "$R/var/lib/omaxian/full-offline" ]; then FLAVOR=full; else FLAVOR=base; fi
-fi
-case $FLAVOR in base|full) ;; *) echo "xx check-present: flavor must be base or full (got $FLAVOR)" >&2; exit 2 ;; esac
 
 # Every community app seeded into the home template (0.3). Same set as
 # tools/diag/r19/media/common.sh. omarchy-local-ai is an engine with no
@@ -150,7 +142,7 @@ want_exec /usr/bin/ydotoold
 want_pkg  omaxian-strata
 want_pkg  omaxian-ydotool
 
-# --- init, PipeWire, XLibre, fonts, installer stack (all live ISOs)
+# --- init, PipeWire, XLibre, fonts, installer stack (live ISO)
 if is_exec "$R/sbin/init" || is_exec "$R/usr/sbin/init"; then
 	:
 else
@@ -170,7 +162,7 @@ want_pkg  omaxian-fonts-nerd
 want_pkg  omaxian-calamares-settings
 want_pkg  calamares
 
-# --- class "base" AppImages (s_payload copies these into both ISOs)
+# --- class "base" AppImages (s_payload copies these into the ISO)
 # shellcheck source=../config/build.conf
 TOP=${TOPDIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 MANIFEST=$TOP/config/appimages.manifest
@@ -193,20 +185,83 @@ for a in $APPS; do
 		"desktop entry for $a"
 done
 
-# --- full ISO only (s_full_from_base)
-if [ "$FLAVOR" = full ]; then
-	want_file /var/lib/omaxian/full-offline
-	want_file /var/cache/omaxian/optional-pool/Packages
-	want_any_glob "/var/cache/omaxian/optional-pool/voxtype_*.deb" "optional-pool voxtype .deb"
-	want_any_glob "/var/cache/omaxian/optional-pool/omaxian-voxtype_*.deb" "optional-pool omaxian-voxtype .deb"
+# --- 0.4.1 "Tato Shippuden"
+want_file /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+if [ -f "$R/etc/NetworkManager/conf.d/wifi-powersave-off.conf" ]; then
+	printf '%s\n' '[connection]' 'wifi.powersave = 2' \
+		| cmp -s - "$R/etc/NetworkManager/conf.d/wifi-powersave-off.conf" \
+		|| miss "wifi powersave conf" "contents are not exactly wifi.powersave = 2"
+fi
+want_file /etc/elogind/logind.conf.d/omaxian.conf
+want_grep /etc/elogind/logind.conf.d/omaxian.conf '^\[Login\]$' "elogind [Login]"
+want_grep /etc/elogind/logind.conf.d/omaxian.conf '^IdleAction=ignore$' "elogind IdleAction"
+want_grep /etc/elogind/logind.conf.d/omaxian.conf '^HandleLidSwitchExternalPower=ignore$' "elogind lid switch"
+want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.1"' "os-release VERSION_ID 0.4.1"
+want_grep /usr/lib/os-release 'VERSION_CODENAME=tato-shippuden' "os-release codename"
+want_grep /usr/lib/os-release 'Tato Shippuden' "os-release codename spelling"
+want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.2"' "omaxian-release shell v1.3.2"
+want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.1"' "omaxian-release VERSION_ID"
+want_exec /usr/bin/omaxian-optional-tui
+want_grep /usr/share/applications/omaxian-optional.desktop '^Exec=omaxian-optional-tui$' "Add optional apps launches the TUI"
+want_file /usr/share/omaxian/flatpaks.list
+if [ -f "$R/usr/share/omaxian/flatpaks.list" ] && grep -q 'com.github.neithern.g4music' "$R/usr/share/omaxian/flatpaks.list"; then
+	miss "flatpak g4music" "still listed"
+fi
+want_grep /usr/share/calamares/branding/omaxian/branding.desc 'supportUrl:.*"https://github.com/aozora/omaxian-os"' "Calamares support link"
+want_grep /usr/share/calamares/branding/omaxian/branding.desc 'knownIssuesUrl:.*"https://github.com/aozora/omaxian-os/issues"' "Calamares known-issues link"
+want_grep /etc/calamares/settings.conf 'netinstall@plugins' "Calamares community plugins page"
+want_file /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py
+want_grep /usr/share/omaxian/apt-architectures 'Architectures:.*\<all\>' "apt repo publishes architecture all"
+want_grep /usr/share/omaxian/prebuilt-versions '^omakeepick 0\.1\.10$' "OmaKeePick 0.1.10"
+want_grep /usr/share/omaxian/prebuilt-versions '^omarchy-local-ai 0\.18\.0$' "omarchy-local-ai 0.18.0"
+want_grep /usr/share/omaxian/prebuilt-versions '^disktree 1\.5\.0$' "disktree 1.5.0 host-built"
+want_grep /usr/share/omaxian/prebuilt-versions '^omawrite 0\.7\.8$' "omawrite 0.7.8"
+want_grep /usr/share/omaxian/prebuilt-versions '^apps-aa86863 ' "apps-aa86863 release"
+want_grep /usr/share/omaxian/prebuilt-versions '^apps-71581d4 ' "apps-71581d4 release"
+want_grep /usr/share/omaxian/prebuilt-versions 'shell-commit d46ae5293cfd3437f38ef3320bb21b6290048254' "shell commit"
+want_exec /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
+want_grep /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd' "OmaKeePick installer does not compile"
+want_pkg heif-thumbnailer
+want_pkg qt6-image-formats-plugins
+# Removed packages must not be installed.
+if [ -f "$R/var/lib/dpkg/status" ]; then
+	for p in ymuse viewnior; do
+		st=$(dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${db:Status-Status}' "$p" 2>/dev/null || true)
+		[ "$st" = installed ] && miss "removed package $p" "still installed"
+	done
+fi
+# Live home template: default plugins only. Community ports live under
+# /usr/share/omaxian/community-plugins and are not copied into the template.
+plugdir="$R/usr/share/omaxian/home-template/.config/omarchy/plugins"
+if [ -d "$plugdir" ]; then
+	n=$(find "$plugdir" -mindepth 1 -maxdepth 1 -type d | wc -l)
+	[ "$n" = 0 ] || miss "live community plugins" "$n enabled in the home template"
 fi
 
+# --- VoxType, preinstalled (s_voxtype)
+want_exec /usr/bin/voxtype
+want_exec /usr/lib/voxtype/voxtype-avx2
+want_exec /usr/lib/voxtype/voxtype-baseline
+want_exec /usr/bin/omaxian-voxtype-toggle
+want_pkg  voxtype
+want_pkg  omaxian-voxtype
+
+# --- plugin manager and welcome window (omaxian-session)
+want_exec /usr/bin/omaxian-plugins
+want_exec /usr/share/omaxian/src/omaxian-plugins.sh
+want_file /usr/share/omaxian/src/community-plugins/README
+want_exec /usr/bin/omaxian-welcome
+want_file /usr/share/omaxian/welcome/shell.qml
+want_file /usr/share/omaxian/welcome/content.json
+want_exec /usr/libexec/omaxian/session-extras
+want_file /etc/X11/Xsession.d/39omaxian-session-extras
+
 if [ ${#missing[@]} -gt 0 ]; then
-	echo "xx check-present: $FLAVOR rootfs is missing ${#missing[@]} required item(s):" >&2
+	echo "xx check-present: rootfs is missing ${#missing[@]} required item(s):" >&2
 	for i in "${missing[@]}"; do
 		echo "   - $i" >&2
 	done
 	exit 1
 fi
-echo ":: check-present: $FLAVOR rootfs has every required path/package" >&2
+echo ":: check-present: rootfs has every required path/package" >&2
 exit 0

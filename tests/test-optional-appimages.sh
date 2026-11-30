@@ -19,33 +19,52 @@ o=$(rows | awk -F'\t' '$5=="optional"{print $1}' | sort | tr '\n' ' ')
 rows | awk -F'\t' '$5=="optional" && $3=="url" && $6 !~ /^[0-9a-f]{64}$/{bad=1} END{exit bad}' && ok "pinned (url) optional rows carry a sha256" || bad "url rows without sha256"
 rows | awk -F'\t' '$5=="optional" && ($3=="payload" || $7==""){bad=1} END{exit bad}' && ok "every optional row has an upstream source and a label" || bad "optional row without source/label"
 # 2 netinstall: one unselected group with one unselected checkbox (subgroup) each
-bash scripts/gen-netinstall.sh config/optional-groups.list $T/ni.conf config/optional-groups-full.list --appimages $M
-python3 - $T/ni.conf <<'PY' && ok "netinstall: 'Extra apps (downloaded after install)', 6 unselected subgroups, each the marker omaxian-pick:appimage:<id>" || bad "netinstall extra apps"
-import re,sys
-s=open(sys.argv[1]).read()
-g=s.split('    - name: "Extra apps (downloaded after install)"')[1]
-assert '\n    - name: "' not in g, "must be the last group"
-assert g.startswith('\n      description:') and '      selected: false\n' in g and '      subgroups:\n' in g
-subs=re.findall(r'\n        - name: "([^"]+)"\n          description: "([^"]+)"\n          selected: false\n          critical: false\n          hidden: false\n          packages:\n            - "omaxian-pick:appimage:([a-z_]+)"', g)
-ids=sorted(x[2] for x in subs)
-assert ids==["cursor","grok_bot","rebased","rustdesk","shotcut","teams_for_linux"], subs
-assert g.count('- name: "')==6
-assert 'post-install' not in s and 'curl' not in g
+bash scripts/gen-netinstall.sh config/optional-groups.list $T/ni.conf config/optional-groups-extra.list --appimages $M
+python3 - $T/ni.conf <<'PY' && ok "netinstall: Extra apps show short names; markers are hidden" || bad "netinstall extra apps"
+import sys, yaml
+d=yaml.safe_load(open(sys.argv[1]))
+g=d["groups"][-1]
+assert g["name"]=="Extra apps (downloaded after install)" and g["selected"] is False
+assert [s["name"] for s in g["subgroups"]]==["Cursor","Grok Bot","Rebased","RustDesk","Shotcut","Teams for Linux"]
+ids=[]
+for s in g["subgroups"]:
+    assert s["selected"] is False and s.get("hidden") is False
+    assert s["subgroups"][0]["hidden"] is True
+    ids.append(s["subgroups"][0]["packages"][0])
+assert sorted(ids)==["omaxian-pick:appimage:"+i for i in ["cursor","grok_bot","rebased","rustdesk","shotcut","teams_for_linux"]]
+text=open(sys.argv[1]).read()
+assert "post-install" not in text
 PY
-python3 -c 'import yaml' 2>/dev/null && python3 - $T/ni.conf <<'PY' && ok "netinstall.conf parses as YAML (12 groups on the full ISO; Apps (AppImages) + Discord/Packet/Gear Lever ticked)" || bad "yaml"
+python3 -c 'import yaml' 2>/dev/null && python3 - $T/ni.conf <<'PY' && ok "netinstall.conf parses as YAML (11 groups on the full ISO; short names, hidden markers)" || bad "yaml"
 import sys,yaml
 d=yaml.safe_load(open(sys.argv[1]))
-assert len(d["groups"])==12 and len(d["groups"][-1]["subgroups"])==6
+assert len(d["groups"])==11 and len(d["groups"][-1]["subgroups"])==6
 a=d["groups"][-2]; assert a["name"]=="Apps (AppImages)" and a["selected"] is True
-assert [(x["name"],x["selected"],x["packages"]) for x in a["subgroups"]]==[(n,True,["omaxian-pick:appimage:"+i]) for n,i in [("ElecWhat","elecwhat"),("LocalSend","localsend"),("MarkText","marktext"),("Obsidian","obsidian")]]
-for n,f in [("Discord","com.discordapp.Discord"),("Packet","io.github.nozwock.Packet"),("Gear Lever","it.mijorus.gearlever")]:
-    assert [(g["selected"],g["packages"]) for g in d["groups"] if g["name"]==n]==[(True,["omaxian-pick:flatpak:"+f])], n
-assert all(s["selected"] is False for s in d["groups"][-1]["subgroups"])
-assert sorted(s["packages"][0] for s in d["groups"][-1]["subgroups"])==["omaxian-pick:appimage:"+i for i in ["cursor","grok_bot","rebased","rustdesk","shotcut","teams_for_linux"]]
-assert [g["packages"] for g in d["groups"] if g["name"]=="Telegram"]==[["omaxian-pick:flatpak:org.telegram.desktop"]]
+def marker(node):
+    hidden=[s for s in node.get("subgroups") or [] if s.get("hidden")]
+    assert len(hidden)==1, node["name"]
+    return hidden[0]["packages"][0]
+assert [(x["name"],x["selected"],marker(x)) for x in a["subgroups"]]==[(n,True,"omaxian-pick:appimage:"+i) for n,i in [("ElecWhat","elecwhat"),("LocalSend","localsend"),("MarkText","marktext"),("Obsidian","obsidian")]]
+inet=[g for g in d["groups"] if g["name"]=="Internet applications"][0]
+kids={s["name"]: s for s in inet["subgroups"]}
+assert marker(kids["Discord"])=="omaxian-pick:flatpak:com.discordapp.Discord"
+assert marker(kids["Telegram"])=="omaxian-pick:flatpak:org.telegram.desktop"
+for n,f in [("Packet","io.github.nozwock.Packet"),("Gear Lever","it.mijorus.gearlever")]:
+    g=[x for x in d["groups"] if x["name"]==n][0]
+    assert g["selected"] is True and marker(g)=="omaxian-pick:flatpak:"+f
+def visible(node, acc):
+    if not node.get("hidden"):
+        acc.append(node["name"])
+    for s in node.get("subgroups") or []:
+        visible(s, acc)
+names=[]
+for g in d["groups"]:
+    visible(g, names)
+assert not any(n.startswith("omaxian-pick:") for n in names)
+assert "LocalSend" in names and "Cursor" in names and "Telegram" in names
 PY
-grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-packages.sh && grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-rootfs.sh \
-	&& ok "build wiring: base (calamares-settings) and full netinstall.conf" || bad "build wiring"
+grep -q -- '--appimages "$TOPDIR/config/appimages.manifest"' scripts/build-packages.sh \
+	&& ok "build wiring: calamares-settings netinstall.conf" || bad "build wiring"
 # 3 recording helper
 H=packages/omaxian-firstboot/files/usr/sbin/omaxian-optional-appimage
 OMAXIAN_FB_ROOT=$T/r sh $H select cursor && OMAXIAN_FB_ROOT=$T/r sh $H select cursor && OMAXIAN_FB_ROOT=$T/r sh $H select shotcut
@@ -115,9 +134,9 @@ PATH=$T/bin:/usr/bin:/bin OMAXIAN_APPIMAGE_MANIFEST=$T/m OMAXIAN_OPTIONAL_APPIMA
 [ ! -e $T/fetch/badsum/Bad.AppImage ] && [ ! -e $T/fetch/badsum/Bad.AppImage.part ] && grep -q "badsum: sha256 mismatch" $T/fetch.out && [ $rc = 1 ] && ok "fetch: sha256 mismatch rejected, rc=1 (retried)" || { bad "fetch badsum"; cat $T/fetch.out; }
 ! grep -q No.AppImage $T/curl.log && [ ! -d $T/fetch/notpicked ] && ok "fetch: unpicked optional row skipped" || bad "fetch notpicked"
 grep -q "?? unknown: no upstream URL" $T/fetch.out && ok "fetch: payload-only row reported" || bad "fetch payload row"
-# 6 full build payload filter: copies only bundled rows (no optional, no OpenSpot)
-grep -q 'class:-bundled} == optional' scripts/build-rootfs.sh && ! grep -q 'cp -a "$PAYLOADDIR/appimages"' scripts/build-rootfs.sh \
-	&& ok "full build copies only bundled manifest rows from payload/appimages" || bad "payload filter"
+# 6 image payload filter: only class "base" rows are copied
+grep -qF '${class:-} != base' scripts/build-rootfs.sh && ! grep -q 'cp -a "$PAYLOADDIR/appimages"' scripts/build-rootfs.sh \
+	&& ok "image build copies only class base rows from payload/appimages" || bad "payload filter"
 # 7 user first run: unpicked extra apps skipped
 grep -q 'optional-appimages.list' packages/omaxian-firstboot/files/usr/bin/omaxian-user-firstrun && ok "user firstrun honours the pick" || bad "user firstrun"
 # 8 class "pick" (Apps (AppImages), ticked by default)
@@ -145,5 +164,4 @@ HOME=$T/home XDG_DATA_HOME=$T/home/.local/share OMAXIAN_FB_ROOT=$R OMAXIAN_FIRST
 rm -rf $T/home; mkdir -p $T/home; rm $R/var/lib/omaxian/optional-appimages.list
 HOME=$T/home XDG_DATA_HOME=$T/home/.local/share OMAXIAN_FB_ROOT=$R OMAXIAN_FIRSTRUN_STDOUT=1 OMAXIAN_FIRSTRUN_NO_GEARLEVER=1 bash $U > $T/fr.out 2>&1
 [ -x $T/home/AppImages/pa-1.AppImage ] && [ -x $T/home/AppImages/pb-1.AppImage ] && ok "firstrun pick: no installer record -> both copied" || { bad "firstrun pick no record"; cat $T/fr.out; }
-grep -q 'class" = pick ] && ! appimage_pick_wanted' packages/omaxian-firstboot/files/usr/sbin/omaxian-firstboot && ok "full_offline_complete ignores unpicked pick rows" || bad "full offline pick"
 echo "$pass passed, $fail failed"; [ $fail = 0 ]

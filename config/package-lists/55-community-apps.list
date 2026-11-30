@@ -71,6 +71,7 @@ qml6-module-qtquick-templates
 qml6-module-qtquick-window
 qml6-module-qtquick3d
 qt6-image-formats-plugins
+kimageformat6-plugins
 qt6-qpa-plugins
 qt6-svg-plugins
 slop

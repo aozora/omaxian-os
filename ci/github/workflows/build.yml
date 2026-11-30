@@ -6,7 +6,6 @@ on:
   push: { tags: ['v*'] }
   workflow_dispatch:
     inputs:
-      flavor: { description: 'base|full|both', default: base }
       publish: { description: 'upload to R2', type: boolean, default: false }
 jobs:
   iso:
@@ -35,11 +34,9 @@ jobs:
         run: bash scripts/gen-test-key.sh
       - run: bash scripts/fetch-omaxian.sh && bash scripts/fetch-strata.sh
       - run: bash scripts/build-packages.sh && bash scripts/make-repo.sh
-      - run: sudo -E bash scripts/build-rootfs.sh base && sudo -E bash scripts/build-iso.sh base
-      - if: ${{ inputs.flavor != 'base' }}
-        run: sudo -E bash scripts/build-rootfs.sh full && sudo -E bash scripts/build-iso.sh full
+      - run: sudo -E bash scripts/build-rootfs.sh && sudo -E bash scripts/build-iso.sh
       - name: smoke boot (TCG, screenshots)
-        run: SECS=600 bash scripts/boot-test.sh out/omaxian-base-*-amd64.iso bios 600 ci-base || true
+        run: SECS=600 bash scripts/boot-test.sh out/omaxian-*-amd64.iso bios 600 ci || true
       - uses: actions/upload-artifact@v4
         with: { name: shots, path: shots/ }
       - name: publish

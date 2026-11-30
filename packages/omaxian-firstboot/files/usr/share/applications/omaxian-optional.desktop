@@ -2,9 +2,9 @@
 Type=Application
 Name=Add optional apps
 Name[it]=Aggiungi app opzionali
-Comment=Install the optional groups and AppImages offered by the installer and the full ISO
+Comment=Install the optional groups and AppImages offered by the installer, and more
 Comment[it]=Installa i gruppi opzionali e le AppImage offerte dall'installer e dalla ISO completa
-Exec=omaxian-optional
+Exec=omaxian-optional-tui
 Icon=system-software-install
 Terminal=true
 Categories=System;Settings;PackageManager;

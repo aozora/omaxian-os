@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Omaxian OS
+Name[it]=Benvenuto in Omaxian OS
+Comment=Getting started: extra apps, voice dictation, plugins and shortcuts
+Comment[it]=Primi passi: altre app, dettatura vocale, plugin e scorciatoie
+Exec=omaxian-welcome
+Icon=help-about
+Terminal=false
+Categories=System;
+Keywords=welcome;help;getting started;voxtype;plugins;

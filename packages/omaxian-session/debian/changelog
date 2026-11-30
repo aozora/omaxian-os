@@ -1,3 +1,29 @@
+omaxian-session (1.3.2-1) excalibur; urgency=medium
+
+  * Omaxian shell v1.3.2 (tag v1.3.2 on https://github.com/aozora/omaxian):
+    app grid for Menu > Apps, new Chezmoi Hound plugin, meeting recorder
+    1.9.0 and Folio 0.7.6. Depends on chezmoi for the new plugin.
+  * New omaxian-plugins (the shell's omaxian-plugins.sh): Menu > Setup >
+    Plugins > "Change installed plugins".
+  * New omaxian-welcome: a welcome window shown once per user at the first
+    login of an installed system, also in the Omaxian Menu.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
+omaxian-session (1.3.1-1) excalibur; urgency=medium
+
+  * Omaxian shell v1.3.1 (tag v1.3.1 on https://github.com/aozora/omaxian).
+    The Debian version follows OMAXIAN_SHELL_REF. The tag was not published
+    yet when this changelog was written; the build resolves it at fetch time.
+  * Home template keeps the shell's default plugins only. Community plugin
+    trees are shipped under /usr/share/omaxian/community-plugins and enabled
+    on the installed system by enable-community-plugins (Calamares page).
+  * Every community app is still installed from its sha256-pinned pre-built
+    binary. The image build does not compile community apps.
+  * viewnior is no longer Recommended.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 29 Nov 2026 12:00:00 +0100
+
 omaxian-session (1.2.4-2) excalibur; urgency=medium
 
   * Keep omarchy-local-ai's command symlinks relative to the home. The

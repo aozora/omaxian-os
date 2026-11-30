@@ -1,3 +1,26 @@
+omaxian-base (0.4.1) excalibur; urgency=medium
+
+  * Omaxian OS 0.4.1 "Tato Shippuden": os-release / omaxian-release say
+    VERSION_ID=0.4.1; OMAXIAN_SHELL="v1.3.2".
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
+omaxian-base (0.4.0) excalibur; urgency=medium
+
+  * Omaxian OS 0.4.0 "Tato Shippuden": os-release / omaxian-release say
+    VERSION="0.4.0 (Tato Shippuden)", VERSION_ID=0.4.0,
+    VERSION_CODENAME=tato-shippuden.
+  * /etc/omaxian-release: OMAXIAN_SHELL="v1.3.1".
+  * NetworkManager drop-in wifi-powersave-off.conf sets wifi.powersave = 2.
+  * elogind drop-in logind.conf.d/omaxian.conf sets IdleAction=ignore and
+    HandleLidSwitchExternalPower=ignore.
+  * apt pin -1 on ymuse and viewnior (removed from the image).
+  * The image keyring must be the published archive key. A throwaway test
+    keyring is refused unless OMAXIAN_ALLOW_TEST_KEY=1, and even then
+    build-rootfs finalize still rejects "DO NOT TRUST" in the image.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 29 Nov 2026 12:00:00 +0100
+
 omaxian-base (0.3) excalibur; urgency=medium
 
   * Omaxian OS 0.3 "Space Cat": os-release / omaxian-release say

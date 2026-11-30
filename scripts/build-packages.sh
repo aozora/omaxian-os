@@ -16,13 +16,20 @@ prep_omaxian-base() {
 	mkdir -p "$f/etc/apt/preferences.d" "$f/etc/apt/apt.conf.d" "$f/usr/share/keyrings"
 	cp "$TOPDIR"/config/apt/preferences.d/*.pref "$f/etc/apt/preferences.d/"
 	cp "$TOPDIR"/config/apt/apt.conf.d/* "$f/etc/apt/apt.conf.d/"
-	[ -f "$TOPDIR/keys/public/omaxian-archive-keyring.pgp" ] || "$TOPDIR/scripts/gen-test-key.sh"
-	cp "$TOPDIR/keys/public/omaxian-archive-keyring.pgp" "$f/usr/share/keyrings/"
+	kr="$TOPDIR/keys/public/omaxian-archive-keyring.pgp"
+	if ! "$TOPDIR/scripts/check-image-keyring.sh" "$kr"; then
+		if [ "${OMAXIAN_ALLOW_TEST_KEY:-}" = 1 ]; then
+			"$TOPDIR/scripts/gen-test-key.sh"
+		else
+			die "no publishable archive keyring at $kr. On the machine that holds the signing subkey run: scripts/sign-repo.sh --export-public"
+		fi
+	fi
+	cp "$kr" "$f/usr/share/keyrings/"
 	cat > "$f/etc/omaxian-release" <<EOR
 NAME="Omaxian OS"
 VERSION="$OMAXIAN_VERSION ($OMAXIAN_CODENAME)"
 VERSION_ID="$OMAXIAN_VERSION"
-VERSION_CODENAME="$OMAXIAN_CODENAME_ID"
+VERSION_CODENAME=$OMAXIAN_CODENAME_ID
 CODENAME="$OMAXIAN_CODENAME"
 BASE="Devuan $DEVUAN_SUITE"
 OMAXIAN_SHELL="$OMAXIAN_SHELL_REF"
@@ -36,7 +43,7 @@ PRETTY_NAME="Omaxian OS $OMAXIAN_VERSION ($OMAXIAN_CODENAME)"
 NAME="Omaxian OS"
 VERSION_ID="$vid"
 VERSION="$OMAXIAN_VERSION ($OMAXIAN_CODENAME)"
-VERSION_CODENAME="$OMAXIAN_CODENAME_ID"
+VERSION_CODENAME=$OMAXIAN_CODENAME_ID
 # apt uses its sources.list, not os-release; tools that need the base
 # release read these (cf. UBUNTU_CODENAME on Ubuntu derivatives).
 DEVUAN_CODENAME="$DEVUAN_SUITE"
@@ -63,8 +70,25 @@ prep_omaxian-session() {
 	mkdir -p "$d/vendor/src"
 	# runtime pieces of the Omaxian repo (omarchy-quattro is only needed to
 	# render the home template; its themes are already inside it)
-	for x in scripts omaxian packaging version LICENSE README.md; do cp -a "$OMX/$x" "$d/vendor/src/"; done
+	for x in scripts omaxian packaging version LICENSE README.md omaxian-plugins.sh; do cp -a "$OMX/$x" "$d/vendor/src/"; done
+	# omaxian-plugins.sh looks for the plugin ports next to itself: point it at
+	# the filtered, pre-built set shipped as /usr/share/omaxian/community-plugins
+	ln -sfn ../community-plugins "$d/vendor/src/community-plugins"
 	bash "$TOPDIR/scripts/gen-home-template.sh" "$OMX" "$d/vendor/home-template"
+	rm -rf "$d/vendor/community-plugins"
+	mkdir -p "$d/vendor/community-plugins"
+	printf '%s\n' "Community plugin trees shipped for the installer. The live session does not enable them." \
+		> "$d/vendor/community-plugins/README"
+	if [ -d "$OMX/community-plugins" ]; then
+		local plug
+		for plug in "$OMX"/community-plugins/*; do
+			[ -f "$plug/manifest.json" ] || continue
+			cp -a "$plug" "$d/vendor/community-plugins/"
+		done
+		"$TOPDIR/scripts/prebuild-omakeepick.sh" "$d/vendor/community-plugins"
+	fi
+	"$TOPDIR/scripts/check-shell-pins.sh" "$OMX" "$d/vendor/prebuilt-versions"
+	"$TOPDIR/scripts/check-community-deps.sh" "$OMX"
 	cp "$OMX/packaging/sysvinit/power-profiles-daemon" "$d/debian/omaxian-session.power-profiles-daemon.init"
 	# upstream version = the pinned tag (OMAXIAN_SHELL_REF). Normalize a short
 	# vX.Y tag to X.Y.0 so the Debian version sorts above older X.Y.Z releases
@@ -91,10 +115,10 @@ prep_omaxian-strata() {
 prep_omaxian-firstboot() {
 	mkdir -p "$1/files/usr/share/omaxian"
 	cp "$TOPDIR/config/flatpaks.list" "$TOPDIR/config/appimages.manifest" "$TOPDIR/config/optional-groups.list" \
-		"$TOPDIR/config/optional-groups-full.list" "$1/files/usr/share/omaxian/"
-	# omaxian-optional: VoxType on a base install = this pinned upstream .deb
-	# (the build verifies its signature, scripts/fetch-voxtype.sh) + the
-	# omaxian-voxtype .deb from /usr/share/omaxian/payload/debs
+		"$TOPDIR/config/optional-groups-extra.list" "$1/files/usr/share/omaxian/"
+	# omaxian-optional: VoxType for systems from an older ISO = this pinned
+	# upstream .deb (the build verifies its signature, scripts/fetch-voxtype.sh)
+	# + the omaxian-voxtype .deb
 	printf 'VOXTYPE_URL=https://github.com/%s/releases/download/v%s/voxtype_%s-%s_amd64.deb\nVOXTYPE_SHA256=%s\n' \
 		"$VOXTYPE_REPO" "$VOXTYPE_VERSION" "$VOXTYPE_VERSION" "$VOXTYPE_DEB_REV" "$VOXTYPE_DEB_SHA256" \
 		> "$1/files/usr/share/omaxian/voxtype.pin"
@@ -104,8 +128,13 @@ prep_omaxian-firstboot() {
 prep_omaxian-calamares-settings() {
 	bash "$TOPDIR/scripts/gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" "$1/files/etc/calamares/modules/netinstall.conf" \
 		--appimages "$TOPDIR/config/appimages.manifest"
+	local plugins="$BUILDDIR/src/omaxian/community-plugins"
+	[ -d "$plugins" ] || plugins="$1/files/usr/share/omaxian/empty-plugins"
+	mkdir -p "$1/files/usr/share/omaxian/empty-plugins"
+	python3 "$TOPDIR/scripts/gen-plugin-netinstall.py" "$plugins" \
+		"$1/files/etc/calamares/modules/netinstall-plugins.conf"
 }
-prep_omaxian-voxtype() { # integration only; the upstream .deb is fetched by build-rootfs (full)
+prep_omaxian-voxtype() { # integration only; the upstream .deb is fetched by build-rootfs
 	local v; v=$(sed -n '1s/.*(\([^-)]*\).*/\1/p' "$1/debian/changelog")
 	[ "$v" = "$VOXTYPE_VERSION" ] || die "omaxian-voxtype changelog ($v) != VOXTYPE_VERSION ($VOXTYPE_VERSION)"
 }
@@ -137,4 +166,6 @@ for p in $PKGS; do
 	cp "$STAGE/$p"/*.deb "$DEBS/"
 	ls -1 "$STAGE/$p"/*.deb | sed 's/^/   /'
 done
+# No staged binary may need a glibc newer than the image's (Devuan excalibur 2.41).
+bash "$TOPDIR/scripts/check-glibc.sh" "$DEBS"/*.deb
 msg "debs in $DEBS"

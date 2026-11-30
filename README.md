@@ -1,22 +1,30 @@
 # Omaxian OS
 
-**Release 0.3 "Space Cat"** (os-release `VERSION="0.3 (Space Cat)"`,
-`VERSION_CODENAME=space-cat`; previous release 0.2.1 "Space Cat"; the Devuan base codename is in
-`DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`, apt keeps using its own
-sources). The codename is unchanged: 0.3 was not given a new one.
+**Release 0.4.1 "Tato Shippuden"** (os-release `VERSION="0.4.1 (Tato Shippuden)"`,
+`VERSION_ID=0.4.1`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.0;
+the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`,
+apt keeps using its own sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.2.4, tag
-`bdf53757b9916a631ac2f270a64f8f7fcc00d395`) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.2) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
-Two images are made:
+One image is made, `omaxian-0.4.1-tato-shippuden-amd64.iso`: desktop, core apps and
+VoxType voice dictation (the speech model is downloaded on first use, docs/voxtype.md).
+The optional app groups (Chromium, Thunderbird, Graphics, Internet applications
+Telegram / Discord, Packet, Gear Lever, Containers, Virtualization, AppImages
+LocalSend / ElecWhat / Obsidian / MarkText, all ticked by default) are picked on the
+installer's Applications page and installed from the network, or by the first-boot
+service when offline. Flatpaks and AppImages are fetched on first boot (the picked
+ones), except ONLYOFFICE (AppImage bundled, in `~/AppImages` with a menu entry from
+the first login). Chromium is also in the image because Typecase needs it. A Community
+plugins page picks optional shell plugins (the live session loads only the default
+plugins).
 
-| ISO | Contents |
-|---|---|
-| `omaxian-base-0.3-space-cat-amd64.iso` | desktop + core apps; the optional app groups (Chromium, Thunderbird, Graphics, Flatpaks Telegram / Discord / Packet / Gear Lever, Containers, Virtualization, AppImages LocalSend / ElecWhat / Obsidian / MarkText, all ticked by default) are picked on the installer's Applications page and installed from the network, or by the first-boot service when offline; Flatpaks and AppImages are fetched on first boot (the picked ones), except ONLYOFFICE (AppImage bundled, in `~/AppImages` with a menu entry from the first login). Chromium is also in the base image because Typecase needs it |
-| `omaxian-full-0.3-space-cat-amd64.iso` | same plus an offline pool for the optional groups and a 7th, unselected group **Voice dictation (VoxType)** (full ISO only, docs/voxtype.md), Flatpaks preinstalled (Telegram, Discord, Packet, Gear Lever too; removed on first boot when unticked) and `payload/` (AppImages, OpenRA content when supplied) bundled for offline install |
+At the first login of an installed system a welcome window explains how to add apps,
+set up VoxType and manage plugins (Omaxian Menu > Welcome reopens it). Setup >
+Plugins > **Change installed plugins** adds or removes community plugins.
 
 The live image has no man pages/docs and only en/it translations (dpkg
 path-excludes, live only); installed systems get the normal dpkg policy back,
@@ -35,9 +43,11 @@ grub-pc or grub-efi-amd64 to match the firmware.
   binary from its `.omaxian-prebuilt` (shell v1.2.4 CI, including flowtunes,
   fantasi and omarchy-local-ai). The build fails if an app would compile
   from source.
-- **Community plugins**: every port in `community-plugins/` is seeded and
-  enabled (bar widgets on the bar, services in `shell.json`). The PulseAudio
-  speaker calibrator is seeded but not enabled; the session is PipeWire.
+- **Community plugins**: the live session loads only the shell's default
+  plugins. Ports in `community-plugins/` are shipped under
+  `/usr/share/omaxian/community-plugins` and enabled on the installed system
+  from the installer's Community plugins page. The PulseAudio speaker
+  calibrator is not enabled together with the PipeWire one.
 - **Viewers**: OmaView is the default for the image and video types its
   desktop file claims. OmaView refuses PDF, so document types are not
   associated with it. Audio types go to MyGo Music. vlc, imv and nsxiv are
@@ -90,7 +100,7 @@ packages/          debian packaging of the Omaxian OS packages
   rustic                     rustic backup tool (upstream binary; not in Excalibur)
   omaxian-strata             Strata file manager (signed release), default for inode/directory
   omaxian-firstboot          firstboot init script: flathub + flatpaks, AppImage refresh;
-                             per-user first run: OpenRA content, Gear Lever integration;
+                             per-user first run: Gear Lever integration;
                              omaxian-optional (add optional groups/apps later)
   omaxian-calamares-settings Calamares settings/modules, post-install script
 scripts/           fetch-*, build-packages, make-repo (reprepro), build-rootfs,
@@ -98,7 +108,7 @@ scripts/           fetch-*, build-packages, make-repo (reprepro), build-rootfs,
                    check-present (fail the rootfs if must-have paths did not land)
 tools/             qmon.py (QEMU monitor: screenshots/keys), prefetch-debs.sh, devuan-redirect-proxy.py,
                    package-sources.sh (per-release package source list)
-payload/           (git-ignored) appimages/*.AppImage, openra/{Content,maps}
+payload/           (git-ignored) appimages/*.AppImage (ONLYOFFICE is required)
 ci/github/         GitHub Actions sketch
 docs/              signing-key.md, missing-packages.md, netinstall-TODO.md, voxtype.md,
                    package-sources-<version>.md, test-report-*.md
@@ -112,13 +122,12 @@ grub-efi-amd64-bin mtools dpkg-dev debhelper rsync jq gnupg qemu-system-x86 ovmf
 ```sh
 make keys          # throwaway TEST key (real key: docs/signing-key.md)
 make packages repo # out/debs + signed repo-local/
-make base          # sudo: build/rootfs-base -> out/omaxian-base-*.iso
-make test-base     # QEMU boot test, PNGs in shots/  (FW=bios|uefi SECS=900)
-# full ISO: put AppImages in payload/appimages and OpenRA Content+maps in payload/openra
-make full
+# without the signing subkey on this machine: scripts/sign-repo-local.sh (test ISO builds)
+make iso           # sudo: build/rootfs -> out/omaxian-<version>-<codename>-amd64.iso
+make test          # QEMU boot test, PNGs in shots/  (FW=bios|uefi SECS=900)
 ```
 
-Each rootfs stage leaves a stamp in `build/rootfs-<flavor>.stamps/`; re-running
+Each rootfs stage leaves a stamp in `build/rootfs.stamps/`; re-running
 resumes there. Useful environment variables: `BUILD_MIRROR` (local cache/proxy),
 `PREFETCH=1` (parallel .deb download), `DEB_SEED=<dir of .debs>`,
 `ACCEL=kvm|tcg`, `RAM`, `DISK=<qcow2>` (install test).
@@ -146,32 +155,26 @@ puts it back.
 - `omaxian-firstboot` (sysvinit, runs once, not in the live session): waits for
   network (in background, as long as the machine is up; unfinished steps retry at the next boot), adds Flathub, installs `flatpaks.list` plus the optional groups'
   Flatpaks picked in the installer (Telegram, Discord, Packet, Gear Lever: field 6 of
-  `config/optional-groups.list`, pick recorded in /var/lib/omaxian/optional-flatpaks.list;
-  the full ISO preinstalls them and removes the unpicked ones offline), refreshes AppImages from
+  `config/optional-groups.list`, pick recorded in /var/lib/omaxian/optional-flatpaks.list),
+  refreshes AppImages from
   `appimages.manifest` (methods github/json/url; `payload` rows have no known
   upstream URL and are reported as `?? id` in /var/log/omaxian-firstboot.log).
-- AppImages (`config/appimages.manifest`, column 5 = class): 10 **bundled** in the
-  full ISO payload (BleachBit, ElecWhat, LocalSend, MarkText, Obsidian, ONLYOFFICE,
-  OpenRA Dune 2000 / Red Alert / Tiberian Dawn, Task Manager); ONLYOFFICE is class
-  **base**: bundled in the base ISO too (build stage `payload`) and never
-  re-downloaded by firstboot (Gear Lever updates it). ElecWhat, LocalSend, MarkText
-  and Obsidian are class **pick**: bundled in the full ISO but each also a ticked
-  checkbox in the installer group **Apps (AppImages)**: unticked ones are not
-  downloaded (base) or copied to `~/AppImages` (full). 6 **optional**
-  ones never bundled in any ISO: Cursor, Grok Bot, Rebased, RustDesk, Shotcut,
-  Teams for Linux. Each optional one is its own checkbox (unselected) in the
-  installer's Applications-page group **Extra apps (downloaded after install)**;
-  the pick is recorded in /var/lib/omaxian/optional-appimages.list
-  (netinstall marker `omaxian-pick:appimage:<id>`, recorded by the Calamares job
-  `omaxianpicks` before the packages module) and firstboot downloads the picked ones once
-  online (GitHub ones pinned to a release asset + its sha256; Cursor and Grok Bot
-  follow their official release feed, no checksum published), then they land in
-  `~/AppImages`. On the full ISO a picked extra app counts as pending: firstboot.done
-  is not written offline, and firstboot retries at every boot until online.
-  Nothing picked: the full ISO finishes firstboot offline as before.
-- `omaxian-user-firstrun` (each user's first X session): seeds `~/.config/openra`
-  (Content + maps only), copies AppImages to `~/AppImages`, integrates them with Gear Lever.
-  Until Gear Lever is installed (base ISO before the first online boot) an AppImage
+- AppImages (`config/appimages.manifest`, column 5 = class): ONLYOFFICE is class
+  **base**: bundled in the ISO (build stage `payload`) and never re-downloaded by
+  firstboot (Gear Lever updates it). ElecWhat, LocalSend, MarkText and Obsidian are
+  class **pick**: each a ticked checkbox in the installer group **Apps (AppImages)**;
+  unticked ones are not downloaded. BleachBit, OpenRA Dune 2000 / Red Alert /
+  Tiberian Dawn and Task Manager (**bundled**) are downloaded at first boot.
+  6 **optional** ones: Cursor, Grok Bot, Rebased, RustDesk, Shotcut, Teams for
+  Linux, each its own unselected checkbox in the installer group **Extra apps
+  (downloaded after install)**; the pick is recorded in
+  /var/lib/omaxian/optional-appimages.list (netinstall marker
+  `omaxian-pick:appimage:<id>`, recorded by the Calamares job `omaxianpicks` before
+  the packages module) and firstboot downloads the picked ones once online (GitHub
+  ones pinned to a release asset + its sha256; Cursor and Grok Bot follow their
+  official release feed, no checksum published), then they land in `~/AppImages`.
+- `omaxian-user-firstrun` (each user's first X session): copies AppImages to `~/AppImages`, integrates them with Gear Lever.
+  Until Gear Lever is installed (before the first online boot) an AppImage
   gets a plain menu entry from its own `.desktop` and icon
   (`~/.local/share/applications/omaxian-appimage-<id>.desktop`), removed once
   Gear Lever integrates it. Gear Lever unticked in the installer: the plain entries stay.
@@ -182,37 +185,35 @@ puts it back.
 ## Optional groups and apps
 
 The installer's **Applications** page (Calamares netinstall, generated from
-`config/optional-groups.list` + `config/optional-groups-full.list` by
-`scripts/gen-netinstall.sh`) offers these groups:
+`config/optional-groups.list` by `scripts/gen-netinstall.sh`) offers these groups:
 
-| Group id | Name | Contains | Ticked by default | Base ISO | Full ISO |
-|---|---|---|---|---|---|
-| `browser-chromium` | Chromium | `chromium` | yes | network | offline pool |
-| `mail-thunderbird` | Thunderbird | `thunderbird` | yes | network | offline pool |
-| `graphics` | Graphics | `gimp inkscape krita` | yes | network | offline pool |
-| `chat-telegram` | Telegram | Flatpak `org.telegram.desktop` | yes | Flathub at first boot | preinstalled (removed if unticked) |
-| `chat-discord` | Discord | Flatpak `com.discordapp.Discord` | yes | Flathub at first boot | preinstalled (removed if unticked) |
-| `share-packet` | Packet | Flatpak `io.github.nozwock.Packet` (Quick Share) | yes | Flathub at first boot | preinstalled (removed if unticked) |
-| `gearlever` | Gear Lever | Flatpak `it.mijorus.gearlever` (AppImage manager) | yes | Flathub at first boot | preinstalled (removed if unticked) |
-| `containers` | Containers | `podman podman-docker podman-compose buildah docker-compose distrobox` + Flatpak `io.podman_desktop.PodmanDesktop` | yes | network | offline pool (+ Flatpak preinstalled) |
-| `virtualization` | Virtualization | `qemu-system-x86 qemu-system-gui qemu-utils libvirt-daemon-system libvirt-clients libvirt-daemon libvirt-daemon-driver-qemu bridge-utils virt-manager gnome-boxes spice-client-gtk` | yes | network | offline pool |
-| `voice-voxtype` | Voice dictation (VoxType) | upstream `voxtype` .deb (pinned) + `omaxian-voxtype` | no | not in the installer (add later) | offline pool |
-| (one per app: `elecwhat` `localsend` `marktext` `obsidian`) | Apps (AppImages) | AppImages ElecWhat, LocalSend, MarkText, Obsidian | yes | downloaded at first boot | bundled (copied to `~/AppImages` if ticked) |
-| (one per app) | Extra apps (downloaded after install) | AppImages Cursor, Grok Bot, Rebased, RustDesk, Shotcut, Teams for Linux | no | downloaded at first boot | downloaded at first boot |
+| Group id | Name | Contains | Ticked by default |
+|---|---|---|---|
+| `browser-chromium` | Chromium | `chromium` | yes |
+| `mail-thunderbird` | Thunderbird | `thunderbird` | yes |
+| `graphics` | Graphics | `gimp inkscape krita` | yes |
+| `chat-telegram` | Telegram | Flatpak `org.telegram.desktop` | yes |
+| `chat-discord` | Discord | Flatpak `com.discordapp.Discord` | yes |
+| `share-packet` | Packet | Flatpak `io.github.nozwock.Packet` (Quick Share) | yes |
+| `gearlever` | Gear Lever | Flatpak `it.mijorus.gearlever` (AppImage manager) | yes |
+| `containers` | Containers | `podman podman-docker podman-compose buildah docker-compose distrobox` + Flatpak `io.podman_desktop.PodmanDesktop` | yes |
+| `virtualization` | Virtualization | `qemu-system-x86 qemu-system-gui qemu-utils libvirt-daemon-system libvirt-clients libvirt-daemon libvirt-daemon-driver-qemu bridge-utils virt-manager gnome-boxes spice-client-gtk` | yes |
+| (one per app: `elecwhat` `localsend` `marktext` `obsidian`) | Apps (AppImages) | AppImages ElecWhat, LocalSend, MarkText, Obsidian | yes |
+| (one per app) | Extra apps (downloaded after install) | AppImages Cursor, Grok Bot, Rebased, RustDesk, Shotcut, Teams for Linux | no |
 
-"network": installed by Calamares when the machine is online during the
+apt groups are installed by Calamares when the machine is online during the
 install, otherwise recorded and installed by `omaxian-firstboot` at the first
-online boot. Of the 10 bundled AppImages (see First boot) BleachBit, OpenRA
-and Task Manager are always installed on the full ISO and downloaded at first
-boot on the base ISO, ONLYOFFICE is bundled in both, the four **pick** ones follow
-their checkbox.
+online boot; Flatpaks and AppImages are fetched at first boot.
+
+`omaxian-optional` also offers `voice-voxtype` (`config/optional-groups-extra.list`)
+for systems installed from an ISO older than 0.4.1; newer ones have VoxType already.
 
 ### Adding a group or app later: `omaxian-optional`
 
 On an installed system (needs network for apt, Flathub and downloads):
 
 ```sh
-omaxian-optional                   # interactive (menu: "Add optional apps")
+omaxian-optional                   # TUI (menu: "Add optional apps")
 omaxian-optional list              # groups and AppImages, with status
 omaxian-optional install containers voice-voxtype shotcut
 omaxian-optional install chat-discord gearlever obsidian   # unticked in the installer
@@ -252,6 +253,19 @@ sudo omaxian-optional-appimage select shotcut     # extra apps only
 sudo OMAXIAN_APPIMAGE_ONLY=shotcut omaxian-appimage-fetch /var/lib/omaxian/appimages
 OMAXIAN_FIRSTRUN_ONLY=shotcut omaxian-user-firstrun  # into ~/AppImages (log: ~/.local/state/omaxian/user-firstrun.log)
 ```
+
+### 0.4.0 "Tato Shippuden" (round 20, history)
+
+Omaxian shell v1.3.1 (peeled commit `9d2364bef`). Strata 1.2.2 stays the
+default file manager (latest stable release as of 2026-11-29). Kernel 7.x
+and Mesa come from excalibur-backports, unpinned within that suite.
+Community apps install from sha256-pinned pre-built binaries (omarchy-local-ai
+0.18.0). disktree 1.5.0 and OmaKeePick 0.1.10 are built on the image host;
+the device does not compile them. The live session loads only the shell's
+default plugins. ymuse,
+viewnior and the Flatpak `com.github.neithern.g4music` are removed.
+`heif-thumbnailer` and `qt6-image-formats-plugins` stay. See `CHANGELOG.md`.
+Not published. ISO build, install tests and signing run on devtwo.
 
 ### 0.3 "Space Cat" (round 19)
 

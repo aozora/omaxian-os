@@ -3,7 +3,7 @@
 # still present, so each package's origin suite is known) or from a
 # dpkg-query -W packages file plus config/pins (no invented origins).
 #
-#   package-sources.sh [--rootfs DIR] [--packages FILE] [--lists DIR] [--flavor base|full]
+#   package-sources.sh [--rootfs DIR] [--packages FILE] [--lists DIR]
 #                      [--community-apps DIR] [--out FILE] [--docs-only]
 #                      [--version V]
 #
@@ -15,14 +15,13 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../config/build.conf
 . "$HERE/../config/build.conf"
 
-ROOTFS=""; PKGS_FILE=""; FLAVOR=""; COMM_APPS=""; OUT=""; WRITE_DOCS=1; VER=$OMAXIAN_VERSION; LISTS_OPT=""
+ROOTFS=""; PKGS_FILE=""; COMM_APPS=""; OUT=""; WRITE_DOCS=1; VER=$OMAXIAN_VERSION; LISTS_OPT=""
 usage() { sed -n '2,16p' "$0" | sed 's/^# \?//'; exit 2; }
 while [ $# -gt 0 ]; do
 	case $1 in
 		--rootfs) ROOTFS=$2; shift 2 ;;
 		--packages) PKGS_FILE=$2; shift 2 ;;
 		--lists) LISTS_OPT=$2; shift 2 ;;
-		--flavor) FLAVOR=$2; shift 2 ;;
 		--community-apps) COMM_APPS=$2; shift 2 ;;
 		--out) OUT=$2; WRITE_DOCS=0; shift 2 ;;
 		--docs) WRITE_DOCS=1; shift ;;
@@ -35,27 +34,15 @@ done
 
 if [ -z "$ROOTFS" ] && [ -z "$PKGS_FILE" ]; then
 	# Prefer a built rootfs (lists may already be gone); fall back to OUTDIR.
-	for c in full base; do
-		if [ -d "$BUILDDIR/rootfs-$c" ] && [ -f "$BUILDDIR/rootfs-$c/var/lib/dpkg/status" ]; then
-			ROOTFS=$BUILDDIR/rootfs-$c; FLAVOR=${FLAVOR:-$c}; break
-		fi
-	done
-	if [ -z "$ROOTFS" ]; then
-		for c in full base; do
-			if [ -f "$OUTDIR/omaxian-$c.packages" ]; then
-				PKGS_FILE=$OUTDIR/omaxian-$c.packages; FLAVOR=${FLAVOR:-$c}; break
-			fi
-		done
+	if [ -f "$BUILDDIR/rootfs/var/lib/dpkg/status" ]; then
+		ROOTFS=$BUILDDIR/rootfs
+	elif [ -f "$OUTDIR/omaxian.packages" ]; then
+		PKGS_FILE=$OUTDIR/omaxian.packages
 	fi
 fi
 if [ -z "$ROOTFS" ] && [ -z "$PKGS_FILE" ]; then
 	echo "xx package-sources: no rootfs or --packages file (build the rootfs, or pass a dpkg-query -W listing)" >&2
 	exit 2
-fi
-
-if [ -z "$FLAVOR" ]; then
-	if [ -n "$ROOTFS" ] && [ -e "$ROOTFS/var/lib/omaxian/full-offline" ]; then FLAVOR=full
-	else FLAVOR=base; fi
 fi
 
 if [ -z "$COMM_APPS" ]; then
@@ -109,7 +96,7 @@ PINS=$TMP/pins.md
 	if [ -f "$BUILDDIR/dl/strata-$STRATA_VERSION/.sha256" ]; then
 		echo "  Recorded sha256 from the last fetch: \`$(cat "$BUILDDIR/dl/strata-$STRATA_VERSION/.sha256")\`."
 	fi
-	echo "- **VoxType** (full ISO optional pool only, not a default-installed package): \`https://github.com/$VOXTYPE_REPO/releases/download/v$VOXTYPE_VERSION/voxtype_${VOXTYPE_VERSION}-${VOXTYPE_DEB_REV}_amd64.deb\` sha256 \`$VOXTYPE_DEB_SHA256\`, signed by \`$VOXTYPE_SIGNING_FPR\` (plus omaxian-voxtype, ISO payload)."
+	echo "- **VoxType** (preinstalled): \`https://github.com/$VOXTYPE_REPO/releases/download/v$VOXTYPE_VERSION/voxtype_${VOXTYPE_VERSION}-${VOXTYPE_DEB_REV}_amd64.deb\` sha256 \`$VOXTYPE_DEB_SHA256\`, signed by \`$VOXTYPE_SIGNING_FPR\` (plus omaxian-voxtype)."
 } > "$PINS"
 
 COMM_MD=$TMP/community.md
@@ -135,27 +122,17 @@ else
 	printf '\nCommunity-app `.omaxian-prebuilt` pins were not available (no `build/src/omaxian/community-apps` and no `--community-apps`). They live in the Omaxian shell tree at the commit above; the next ISO build will include the table.\n' > "$COMM_MD"
 fi
 
-# Optional extras from a full rootfs (Flatpaks, payload AppImages) — only if present.
+# Image extras (payload AppImages) — only if present.
 EXTRAS=$TMP/extras.md
 : > "$EXTRAS"
-if [ -n "$ROOTFS" ] && [ "$FLAVOR" = full ]; then
+if [ -n "$ROOTFS" ] && [ -d "$ROOTFS/usr/share/omaxian/payload/appimages" ]; then
 	{
-		if [ -d "$ROOTFS/var/lib/flatpak/app" ]; then
-			echo
-			echo "### Full ISO: system Flatpaks (preinstalled)"
-			echo
-			echo '```'
-			ls -1 "$ROOTFS/var/lib/flatpak/app" 2>/dev/null || true
-			echo '```'
-		fi
-		if [ -d "$ROOTFS/usr/share/omaxian/payload/appimages" ]; then
-			echo
-			echo "### Full ISO: payload AppImages"
-			echo
-			echo '```'
-			ls -1 "$ROOTFS/usr/share/omaxian/payload/appimages" 2>/dev/null || true
-			echo '```'
-		fi
+		echo
+		echo "### Payload AppImages"
+		echo
+		echo '```'
+		ls -1 "$ROOTFS/usr/share/omaxian/payload/appimages" 2>/dev/null || true
+		echo '```'
 	} > "$EXTRAS"
 fi
 
@@ -171,13 +148,13 @@ XLIBRE_URI_VAL=$XLIBRE_URI
 OMAXIAN_APT_VAL=$OMAXIAN_APT_URI
 DEVUAN_MIRROR_VAL=$DEVUAN_MIRROR
 CODENAME=$OMAXIAN_CODENAME
-export LIST ORIGIN_TSV LISTS METHOD VER CODENAME FLAVOR XLIBRE_URI_VAL OMAXIAN_APT_VAL DEVUAN_MIRROR_VAL
+export LIST ORIGIN_TSV LISTS METHOD VER CODENAME XLIBRE_URI_VAL OMAXIAN_APT_VAL DEVUAN_MIRROR_VAL
 export PINS COMM_MD EXTRAS OUT DEVUAN_SUITE
 
-python3 - "$LIST" "$LISTS" "$METHOD" "$PINS" "$COMM_MD" "$EXTRAS" "$OUT" "$VER" "$CODENAME" "$FLAVOR" "$XLIBRE_URI_VAL" "$OMAXIAN_APT_VAL" "$DEVUAN_MIRROR_VAL" <<'PY'
+python3 - "$LIST" "$LISTS" "$METHOD" "$PINS" "$COMM_MD" "$EXTRAS" "$OUT" "$VER" "$CODENAME" "$XLIBRE_URI_VAL" "$OMAXIAN_APT_VAL" "$DEVUAN_MIRROR_VAL" <<'PY'
 import os, re, sys, pathlib, datetime, collections
 
-list_path, lists_dir, method_path, pins_path, comm_path, extras_path, out_path, ver, codename, flavor, xlibre_uri, omaxian_apt, devuan_mirror = sys.argv[1:]
+list_path, lists_dir, method_path, pins_path, comm_path, extras_path, out_path, ver, codename, xlibre_uri, omaxian_apt, devuan_mirror = sys.argv[1:]
 method = pathlib.Path(method_path).read_text().strip()
 packages = []
 with open(list_path) as f:
@@ -321,7 +298,7 @@ lines = []
 a = lines.append
 a(f"# Omaxian OS {ver} \"{codename}\" — package sources")
 a("")
-a(f"Generated {now} for the **{flavor}** image (dpkg set).")
+a(f"Generated {now} for the image (dpkg set).")
 a("")
 a(how_doc)
 a("")

@@ -1,15 +1,15 @@
 #!/bin/bash
 # Build a hybrid BIOS + UEFI live ISO from a rootfs.   (run as root)
-#   build-iso.sh base|full   -> $OUTDIR/omaxian-<flavor>-<version>-amd64.iso
+#   build-iso.sh   -> $OUTDIR/omaxian-<version>-<codename>-amd64.iso
 . "$(dirname "$0")/lib.sh"
 [ "$(id -u)" -eq 0 ] || die "run as root"
 need mksquashfs grub-mkrescue xorriso mformat
-FLAVOR=${1:-base}
-R="$BUILDDIR/rootfs-$FLAVOR"
-[ -e "$R.stamps/finalize" ] || [ -e "$R.stamps/full" ] || die "rootfs $FLAVOR not finished"
+[ $# = 0 ] || die "usage: build-iso.sh (no flavor argument since 0.4.1)"
+R="$BUILDDIR/rootfs"
+[ -e "$R.stamps/finalize" ] || die "rootfs not finished"
 V=$(echo "$OMAXIAN_VERSION" | tr '~' '-')
-ISO="$OUTDIR/omaxian-$FLAVOR-$V-$OMAXIAN_CODENAME_ID-$ARCH.iso"
-IMG="$BUILDDIR/iso-$FLAVOR"; rm -rf "$IMG"; mkdir -p "$IMG/live" "$IMG/boot/grub" "$IMG/.disk"
+ISO="$OUTDIR/omaxian-$V-$OMAXIAN_CODENAME_ID-$ARCH.iso"
+IMG="$BUILDDIR/iso"; rm -rf "$IMG"; mkdir -p "$IMG/live" "$IMG/boot/grub" "$IMG/.disk"
 "$TOPDIR/scripts/umount-chroot.sh" "$R" >/dev/null 2>&1 || true
 
 msg "kernel + initrd"
@@ -34,7 +34,7 @@ Q="$R/usr/share/omaxian/grub/quirks.cfg"
 [ -f "$Q" ] || die "$Q missing (omaxian-base < 0.1.10 in the rootfs?)"
 cp "$Q" "$IMG/boot/grub/omaxian-quirks.cfg"
 QK='${omaxian_quirks}' # expanded by GRUB at boot, not here
-LABEL="Omaxian OS $OMAXIAN_VERSION ($OMAXIAN_CODENAME) $FLAVOR"
+LABEL="Omaxian OS $OMAXIAN_VERSION ($OMAXIAN_CODENAME)"
 ARGS="boot=live components username=$LIVE_USER hostname=$LIVE_HOSTNAME locales=$DEFAULT_LOCALE"
 cat > "$IMG/boot/grub/grub.cfg" <<EOG
 set default=0
@@ -70,10 +70,10 @@ if [ "\$grub_platform" = "efi" ]; then
 fi
 EOG
 echo "$LABEL $(date -u +%Y%m%d)" > "$IMG/.disk/info"
-# -iso-level 3: the full squashfs is >4 GiB (ISO9660 multi-extent file). It must
+# -iso-level 3: allows a squashfs over 4 GiB (ISO9660 multi-extent file). It must
 # come BEFORE "--" (mkisofs mode); native -compliance after "--" applies too late.
 rm -f "$ISO"
-grub-mkrescue -o "$ISO" -iso-level 3 "$IMG" -- -volid "$(echo "OMAXIAN_${V}_${OMAXIAN_CODENAME_TAG}_$FLAVOR" | tr 'a-z.-' 'A-Z__' | cut -c1-32)" 2>&1 | grep -v '^xorriso : UPDATE' || true
+grub-mkrescue -o "$ISO" -iso-level 3 "$IMG" -- -volid "$(echo "OMAXIAN_${V}_${OMAXIAN_CODENAME_TAG}" | tr 'a-z.-' 'A-Z__' | cut -c1-32)" 2>&1 | grep -v '^xorriso : UPDATE' || true
 [ -s "$ISO" ] || die "grub-mkrescue failed"
 (cd "$OUTDIR" && sha256sum "$(basename "$ISO")" > "$(basename "$ISO").sha256")
 msg "ISO: $ISO ($(du -h "$ISO" | cut -f1))"

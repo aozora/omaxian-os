@@ -17,8 +17,8 @@ strings:
     shortVersionedName:  "Omaxian @VERSION@"
     bootloaderEntryName: "Omaxian"
     productUrl:          "https://omaxian.org/"
-    supportUrl:          "https://github.com/aozora/omaxian/issues"
-    knownIssuesUrl:      "https://github.com/aozora/omaxian/issues"
+    supportUrl:          "https://github.com/aozora/omaxian-os"
+    knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"
     releaseNotesUrl:     "https://omaxian.org/"
     donateUrl:           ""
 

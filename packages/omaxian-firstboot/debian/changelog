@@ -1,3 +1,27 @@
+omaxian-firstboot (0.4.1) excalibur; urgency=medium
+
+  * Fix: "Add optional apps" closed its terminal at once
+    (omaxian-optional-tui crashed on the first screen). The footer no longer
+    raises on the last screen cell, j, k and q can be typed in the search
+    (arrows move, Esc quits), and the window stays open after an install
+    until Enter is pressed.
+  * One ISO: remove the full-ISO offline completion and its pruning of
+    preinstalled Flatpaks.
+  * VoxType 1.3.2 pin; optional-groups-full.list is now
+    optional-groups-extra.list (omaxian-optional only).
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
+omaxian-firstboot (0.4.0) excalibur; urgency=medium
+
+  * Menu entry "Add optional apps" launches omaxian-optional-tui: a
+    search/filter multi-select that shows what is already installed and
+    paints itself with the current Omarchy theme colors. Install still
+    goes through omaxian-optional (the same apt, Flatpak and AppImage
+    backends). com.github.neithern.g4music is no longer in flatpaks.list.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 29 Nov 2026 12:00:00 +0100
+
 omaxian-firstboot (0.3.0) excalibur; urgency=medium
 
   * Rebuild for Omaxian OS 0.2 "Space Cat".

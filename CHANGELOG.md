@@ -1,0 +1,100 @@
+# Changelog
+
+## 0.4.1 "Tato Shippuden" (2026-11-30)
+
+- Omaxian shell **v1.3.2** (commit `d46ae5293cfd3437f38ef3320bb21b6290048254`):
+  app grid under Menu > Apps, Chezmoi Hound plugin, Folio 0.7.6 and meeting
+  recorder 1.9.0 (`apps-71581d4`).
+- **One ISO**, `omaxian-<version>-<codename>-amd64.iso`; the full ISO is gone
+  (`make iso`, `build-rootfs.sh` and `build-iso.sh` take no flavor).
+- **VoxType 1.3.2** preinstalled; `omaxian-voxtype` is published in the apt repo.
+  The speech model is downloaded on first use.
+- Omaxian Menu > Setup > Plugins > **Change installed plugins**
+  (`omaxian-plugins`).
+- **Welcome window** at the first login of an installed system (also Menu >
+  Welcome).
+- Fix: the installer's "Omaxian Support" and "Known issues" buttons open the
+  browser.
+- Fix: "Add optional apps" closed at once.
+- Installer: real screenshots of Strata and Folio on the file manager page.
+
+## 0.4.0 "Tato Shippuden" (Unreleased / draft)
+
+Previous release: 0.3 "Space Cat".
+
+ISO build, UEFI/BIOS install tests and apt signing run on devtwo after this
+branch. This entry does not include those results.
+
+### Shell and apps
+
+- Pin Omaxian shell **v1.3.1**. Annotated tag
+  `edd38102e3c350b6e4df3a5ff029801b2d9ca52d`, peeled commit
+  `9d2364bef7c1923ae7c614511f38745ee81e4ed8`
+  (`OMAXIAN_SHELL_PIN_STATUS=pinned`).
+- Community apps install from their sha256-pinned `.omaxian-prebuilt`
+  binaries. v1.3.1 releases: omarchy-local-ai **0.18.0**, meeting-recorder,
+  omareel and omawrite **0.7.8** are `apps-aa86863`; folio is `apps-28faf1b`;
+  fantasi and flowtunes are `apps-99b69ff`; aether, cards, checkmate, hype,
+  monologue, omacut, omaview and plain are `apps-8dd1b71`; omacalc and signed
+  are `apps-93d0514`.
+- **disktree 1.5.0** has no upstream binary (upstream `73bdbb3`).
+  `scripts/prebuild-disktree.sh` builds it on the image host. The device
+  does not compile it.
+- OmaKeePick **0.1.10** (upstream `0620561`) ships a host-built `omakeepickd`.
+  `bin/install` is replaced so the device never compiles it. `cargo` and
+  `rustc` are not installed for that.
+
+### Desktop and packages
+
+- Codename Tato Shippuden: `VERSION_ID=0.4.0`, `VERSION_CODENAME=tato-shippuden`.
+  ISO names `omaxian-{base,full}-0.4.0-tato-shippuden-amd64.iso`. The ISO9660
+  volume id uses the short tag `TATO` so it stays within 32 characters
+  (`OMAXIAN_0_4_0_TATO_BASE` / `OMAXIAN_0_4_0_TATO_FULL`).
+- Strata **1.2.2** remains the default file manager. It was still the newest
+  non-prerelease release on 2026-11-29.
+- Linux **7.x** (`linux-image-amd64`) and Mesa stay on excalibur-backports,
+  unpinned inside that suite, so the build takes whatever is current there.
+- Removed: `ymuse`, `viewnior` (apt pin -1), Flatpak `com.github.neithern.g4music`.
+- Kept as explicit installs: `heif-thumbnailer`, `qt6-image-formats-plugins`.
+- `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` sets `wifi.powersave = 2`.
+- elogind drop-in `/etc/elogind/logind.conf.d/omaxian.conf`: `IdleAction=ignore`,
+  `HandleLidSwitchExternalPower=ignore`. elogind reads `logind.conf.d`.
+
+### Installer and live session
+
+- The live session loads the shell's default plugins only. Community plugin
+  trees are in `/usr/share/omaxian/community-plugins` and are not enabled in
+  the home template.
+- Calamares welcome: support → https://github.com/aozora/omaxian-os ,
+  known issues → https://github.com/aozora/omaxian-os/issues .
+- Applications page: Telegram and Discord are under **Internet applications**.
+  Flatpak, AppImage and Extra apps rows show the short name (Telegram,
+  LocalSend, Cursor). The `omaxian-pick:` marker is a hidden child.
+- New **Community plugins** page. The `omaxianplugins` job enables the picks
+  on the installed system's home template.
+- Menu → Apps → Add optional apps launches `omaxian-optional-tui` (search,
+  multi-select, installed state, Omarchy theme colors). Install still goes
+  through `omaxian-optional`.
+
+### Apt
+
+- reprepro 5.3.1 refuses `Architectures: all`. The shipped sources entry asks
+  for `amd64` and `all`, which made apt print
+  `Skipping acquire of configured file 'main/binary-all/Packages' ... doesn't support architecture 'all'`.
+- `scripts/publish-binary-all.py` writes `main/binary-all/Packages` (the
+  Architecture: all stanzas) and adds `all` to Release. Those packages also
+  stay in `binary-amd64`, so an amd64-only client still sees them.
+- `scripts/sign-repo.sh` signs that Release with subkey
+  `5CD4C2DB72E18C42DB59FD87F899ACD0AF4C4E75` from the local keyring. It does
+  not generate a key and does not embed a throwaway keyring.
+  `scripts/sign-repo.sh --export-public` writes the public keyring used by
+  the image. A keyring whose uid says `DO NOT TRUST` is refused.
+
+### Tests
+
+Offline: `tests/test-tato-shippuden.sh` and the updated `tests/test-space-cat.sh`,
+`tests/test-check-present.sh`, `tests/test-optional-flatpaks.sh`,
+`tests/test-optional-appimages.sh`, `tests/test-omaxian-optional.sh`.
+VM checks: `tools/diag/r20/media/`.
+
+Test results from the devtwo ISO build, UEFI install and BIOS install: _to be filled in._

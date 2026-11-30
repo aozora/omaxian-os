@@ -17,7 +17,7 @@ umount)
   sudo umount $MNT; sudo kill $(sudo cat build/qsd-$VM.pid) 2>/dev/null; sleep 2; grep -q " $PWD/$RAW " /proc/mounts && sudo umount -l $RAW; sudo rm -f $RAW; echo unmounted;;
 check)
   R=$MNT; S="sudo"
-  OPT=$(grep -hvE '^\s*(#|$)' config/optional-groups.list config/optional-groups-full.list | cut -d'|' -f5 | tr ' ' '\n' | grep . | sort -u); T=$(echo "$OPT" | wc -l)
+  OPT=$(grep -hvE '^\s*(#|$)' config/optional-groups.list config/optional-groups-extra.list | cut -d'|' -f5 | tr ' ' '\n' | grep . | sort -u); T=$(echo "$OPT" | wc -l)
   echo "== optional apps"; n=0; for p in $OPT; do st=$($S chroot $R dpkg-query -W -f='${Status} ${Version}' $p 2>/dev/null); case "$st" in "install ok installed"*) n=$((n+1));; *) echo "MISSING $p [$st]";; esac; done; echo "installed $n/$T"
   $S chroot $R dpkg-query -W -f='${Package} ${Version}\n' krita chromium thunderbird omaxian-firstboot omaxian-base 2>&1
   echo "== pending"; $S cat $R/var/lib/omaxian/optional-pending.list 2>&1; echo "== optional-packages.list"; $S cat $R/var/lib/omaxian/optional-packages.list 2>&1 | tr '\n' ' '; echo

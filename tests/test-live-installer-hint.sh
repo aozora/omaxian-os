@@ -34,15 +34,30 @@ else echo "skip menu item (no node)"; fi
 # command line of the polkit rule, single instance
 L=$P/usr/bin/omaxian-install
 ! grep -q '^[^#]*exec .*pkexec' "$L" && ok "omaxian-install keeps pkexec's parent alive" || ko "exec pkexec in omaxian-install"
-grep -q '^/usr/bin/pkexec /usr/bin/env DISPLAY="$D" XAUTHORITY="$X" calamares' "$L" && ok "omaxian-install command line" || ko "omaxian-install command line"
+grep -q '^/usr/bin/pkexec /usr/bin/env DISPLAY="$D" XAUTHORITY="$X" PATH="$B"' "$L" && ok "omaxian-install command line" || ko "omaxian-install command line"
 printf '#!/bin/sh\necho "$*" >> %s/pk.log\n' "$W" > "$W/bin/pkexec"; chmod +x "$W/bin/pkexec"
 sed "s|/usr/bin/pkexec|$W/bin/pkexec|" "$L" > "$W/oi"; chmod +x "$W/oi"
 printf '#!/bin/sh\nexit 1\n' > "$W/bin/pgrep"; chmod +x "$W/bin/pgrep"
-env -u DISPLAY -u XAUTHORITY HOME=/home/x PATH=$W/bin:/usr/bin:/bin "$W/oi"
-grep -qx '/usr/bin/env DISPLAY=:0 XAUTHORITY=/home/x/.Xauthority calamares' "$W/pk.log" && ok "omaxian-install defaults DISPLAY/XAUTHORITY" || ko "omaxian-install env ($(cat "$W/pk.log"))"
+env -u DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR HOME=/home/x PATH=$W/bin:/usr/bin:/bin "$W/oi"
+B=/usr/libexec/omaxian/calamares-bin:/usr/sbin:/usr/bin:/sbin:/bin
+grep -qx "/usr/bin/env DISPLAY=:0 XAUTHORITY=/home/x/.Xauthority PATH=$B OMAXIAN_SESSION_BUS= OMAXIAN_RUNTIME_DIR= calamares" "$W/pk.log" && ok "omaxian-install defaults DISPLAY/XAUTHORITY" || ko "omaxian-install env ($(cat "$W/pk.log"))"
 printf '#!/bin/sh\nexit 0\n' > "$W/bin/pgrep"; : > "$W/pk.log"
 HOME=/home/x PATH=$W/bin:/usr/bin:/bin "$W/oi"; [ ! -s "$W/pk.log" ] && ok "omaxian-install: single instance" || ko "second instance started"
 rm -f "$W/bin/pgrep"
+# calamares-bin/xdg-open: root + PKEXEC_UID runs the real xdg-open as that user
+O=$P/usr/libexec/omaxian/calamares-bin/xdg-open
+printf '#!/bin/sh\ncase "$1" in -u) echo 0 ;; -nu) echo live ;; esac\n' > "$W/bin/id"
+printf '#!/bin/sh\necho "live:x:1000:1000::%s/home:/bin/bash"\n' "$W" > "$W/bin/getent"
+printf '#!/bin/sh\necho "$*" > %s/ru.log\n' "$W" > "$W/bin/runuser"
+chmod +x "$W/bin/id" "$W/bin/getent" "$W/bin/runuser"
+sed "s|/usr/sbin/runuser|$W/bin/runuser|" "$O" > "$W/xo"; chmod +x "$W/xo"
+PKEXEC_UID=1000 DISPLAY=:0 XAUTHORITY=/x OMAXIAN_SESSION_BUS=unix:path=/run/bus OMAXIAN_RUNTIME_DIR=/run/user/1000 PATH=$W/bin:/usr/bin:/bin "$W/xo" https://example.org/issues
+case "$(cat "$W/ru.log" 2>/dev/null)" in
+	"-u live -- /usr/bin/env HOME=$W/home USER=live "*" DBUS_SESSION_BUS_ADDRESS=unix:path=/run/bus XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/xdg-open https://example.org/issues") ok "calamares xdg-open drops to the live user" ;;
+	*) ko "calamares xdg-open ($(cat "$W/ru.log" 2>/dev/null))" ;;
+esac
+[ -x "$P/usr/libexec/omaxian/calamares-bin/xdg-open" ] && ok "calamares xdg-open executable" || ko "calamares xdg-open mode"
+rm -f "$W/bin/id" "$W/bin/getent" "$W/bin/runuser"
 # autostart is wired in the live-only hook
 grep -q 'live-installer-hint autostart' "$P/etc/X11/Xsession.d/38omaxian-live-installer" && ok "autostart wired in the live hook" || ko "autostart hook"
 # notify: once, with the Install action
@@ -52,7 +67,7 @@ HOME=$W/home PATH=$W/bin:/usr/bin:/bin "$W/hint" notify; HOME=$W/home PATH=$W/bi
 # Xsession hook is live-only and the installed system drops it
 grep -q "grep -qw 'boot=live' /proc/cmdline" "$P/etc/X11/Xsession.d/38omaxian-live-installer" && ok "hook gated on boot=live" || ko "hook gate"
 grep -q '38omaxian-live-installer' "$P/usr/libexec/omaxian/calamares-post" && ok "calamares-post removes the hook" || ko "calamares-post"
-# polkit: passwordless only for "env DISPLAY= XAUTHORITY= calamares", sudo group, boot=live
+# polkit: passwordless only for omaxian-install's "env ... calamares", sudo group, boot=live
 RULE=$P/etc/polkit-1/rules.d/49-omaxian-live-installer.rules
 grep -q '49-omaxian-live-installer.rules' "$P/usr/libexec/omaxian/calamares-post" && ok "calamares-post removes the polkit rule" || ko "calamares-post polkit rule"
 if command -v node >/dev/null && [ -f "$RULE" ]; then
@@ -61,10 +76,10 @@ const s=require("fs").readFileSync(process.argv[1],"utf8"); let rule, live=true;
 const polkit={addRule:f=>rule=f,Result:{YES:"Y",NOT_HANDLED:"n"},spawn:a=>{if(!live) throw new Error("exit 1")}};
 eval(s);
 const a=(p,c)=>({id:"org.freedesktop.policykit.exec",lookup:k=>k=="program"?p:c}), sudo={isInGroup:g=>g=="sudo"}, other={isInGroup:g=>false};
-const C="/usr/bin/env DISPLAY=:0 XAUTHORITY=/home/omaxian/.Xauthority calamares";
-const out=[rule(a("/usr/bin/env",C),sudo), rule(a("/usr/bin/env","/usr/bin/env bash"),sudo), rule(a("/usr/bin/bash","/usr/bin/bash"),sudo), rule(a("/usr/bin/env",C),other)];
+const C="/usr/bin/env DISPLAY=:0 XAUTHORITY=/home/omaxian/.Xauthority PATH=/usr/libexec/omaxian/calamares-bin:/usr/sbin:/usr/bin:/sbin:/bin OMAXIAN_SESSION_BUS=unix:path=/run/user/1000/bus,guid=ab OMAXIAN_RUNTIME_DIR=/run/user/1000 calamares";
+const out=[rule(a("/usr/bin/env",C),sudo), rule(a("/usr/bin/env","/usr/bin/env bash"),sudo), rule(a("/usr/bin/bash","/usr/bin/bash"),sudo), rule(a("/usr/bin/env",C),other), rule(a("/usr/bin/env",C.replace("PATH=","PATH=/tmp:")),sudo)];
 live=false; out.push(rule(a("/usr/bin/env",C),sudo)); console.log(out.join(""));' "$RULE")
-	[ "$res" = Ynnnn ] && ok "polkit rule: installer yes; other programs, non-sudo, non-live no" || ko "polkit rule: $res"
+	[ "$res" = Ynnnnn ] && ok "polkit rule: installer yes; other programs, non-sudo, other PATH, non-live no" || ko "polkit rule: $res"
 else echo "skip polkit rule (no node)"; fi
 # launcher ranking
 S=$T/build/src/omaxian/omaxian/.local/share/omarchy/shell/services

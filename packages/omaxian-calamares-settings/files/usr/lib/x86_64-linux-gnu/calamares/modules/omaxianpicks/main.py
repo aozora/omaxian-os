@@ -18,7 +18,11 @@ import re
 import libcalamares
 
 PREFIX = "omaxian-pick:"
-KINDS = {"flatpak": "optional-flatpaks.list", "appimage": "optional-appimages.list"}
+KINDS = {
+    "flatpak": "optional-flatpaks.list",
+    "appimage": "optional-appimages.list",
+    "plugin": "community-plugins.list",
+}
 ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 def pretty_name():

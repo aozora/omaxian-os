@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+# Add optional apps: search, filter, multi-select, installed state.
+# Colors come from the current Omarchy theme (colors.toml). Installing calls
+# omaxian-optional, which is the apt / Flatpak / AppImage backend.
+#
+#   omaxian-optional-tui                 interactive
+#   omaxian-optional-tui --self-check    no curses; print theme + a filter
+import os
+import subprocess
+import sys
+
+FALLBACK = {
+    "background": "#0B0517",
+    "foreground": "#E9D6E7",
+    "accent": "#8773b5",
+    "selection_background": "#231e2e",
+    "selection_foreground": "#E9D6E7",
+    "muted": "#605f65",
+}
+
+
+def theme_file():
+    forced = os.environ.get("OMAXIAN_THEME_COLORS")
+    if forced:
+        return forced
+    home = os.environ.get("HOME") or ""
+    candidates = [
+        os.path.join(home, ".local/state/omarchy/current/theme/colors.toml"),
+        os.path.join(home, ".config/omarchy/current/theme/colors.toml"),
+    ]
+    name_path = os.path.join(home, ".local/state/omarchy/current/theme.name")
+    name = ""
+    if os.path.isfile(name_path):
+        with open(name_path, encoding="utf-8") as fh:
+            name = fh.read().strip()
+    if name:
+        candidates += [
+            os.path.join(home, ".config/omarchy/themes", name, "colors.toml"),
+            os.path.join(home, ".local/share/omarchy/themes", name, "colors.toml"),
+        ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return ""
+
+
+def parse_colors(path):
+    colors = {}
+    if not path or not os.path.isfile(path):
+        return dict(FALLBACK), False
+    with open(path, encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.strip()
+            # A '#' starts a comment only outside quotes (hex colors contain '#').
+            if line.startswith("#"):
+                continue
+            if " #" in line:
+                line = line.split(" #", 1)[0].strip()
+            if not line or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip().strip("\"'")
+            value = value.strip()
+            if value[:1] in "\"'":
+                q = value[0]
+                end = value.find(q, 1)
+                value = value[1:end] if end > 0 else value.strip(q)
+            else:
+                value = value.split()[0] if value.split() else ""
+            if key and value:
+                colors[key] = value
+    # Short names used by older themes.
+    if "background" not in colors and "bg" in colors:
+        colors["background"] = colors["bg"]
+    if "foreground" not in colors and "fg" in colors:
+        colors["foreground"] = colors["fg"]
+    out = dict(FALLBACK)
+    out.update({k: colors[k] for k in FALLBACK if k in colors})
+    if "accent" not in colors and "blue" in colors:
+        out["accent"] = colors["blue"]
+    return out, True
+
+
+def hex_to_256(value):
+    h = value[1:] if value.startswith("#") else value
+    if len(h) != 6:
+        return 7
+    try:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return 7
+    if abs(r - g) < 8 and abs(g - b) < 8:
+        return 232 + int(round(r / 255 * 23))
+    return 16 + 36 * int(r / 51) + 6 * int(g / 51) + int(b / 51)
+
+
+def share_dir():
+    fb = os.environ.get("OMAXIAN_FB_ROOT") or ""
+    forced = os.environ.get("OMAXIAN_SHARE")
+    if forced:
+        return forced
+    return os.path.join(fb, "usr/share/omaxian") if fb else "/usr/share/omaxian"
+
+
+def load_items():
+    share = share_dir()
+    items = []
+    for name in ("optional-groups.list", "optional-groups-extra.list"):
+        path = os.path.join(share, name)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split("|")
+                while len(parts) < 6:
+                    parts.append("")
+                gid, title, desc = parts[0], parts[1], parts[2]
+                items.append({"id": gid, "name": title, "desc": desc, "kind": "group"})
+    manifest = os.path.join(share, "appimages.manifest")
+    if os.path.isfile(manifest):
+        with open(manifest, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.rstrip("\n")
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split("\t")
+                while len(parts) < 7:
+                    parts.append("")
+                gid, _glob, _method, _source, klass, _sha, label = parts[:7]
+                short = label.split(": ", 1)[0] if label else gid
+                items.append({
+                    "id": gid,
+                    "name": short,
+                    "desc": label or gid,
+                    "kind": klass or "bundled",
+                })
+    return items
+
+
+def installed_state(item):
+    """Best-effort. Group rows are 'installed' only when every apt package
+    and flatpak in the row is present. AppImages look in ~/AppImages."""
+    fb = os.environ.get("OMAXIAN_FB_ROOT") or ""
+    share = share_dir()
+    if item["kind"] == "group":
+        path = ""
+        for name in ("optional-groups.list", "optional-groups-extra.list"):
+            cand = os.path.join(share, name)
+            if not os.path.isfile(cand):
+                continue
+            with open(cand, encoding="utf-8") as fh:
+                for raw in fh:
+                    if raw.startswith(item["id"] + "|"):
+                        path = raw.strip()
+                        break
+        if not path:
+            return "not installed"
+        parts = path.split("|")
+        while len(parts) < 6:
+            parts.append("")
+        pkgs = parts[4].split()
+        fps = parts[5].split()
+        if not pkgs and not fps:
+            return "not installed"
+        for pkg in pkgs:
+            if os.system("dpkg-query -W -f '${db:Status-Status}' %s 2>/dev/null | grep -qx installed" % pkg) != 0:
+                return "not installed"
+        for fp in fps:
+            if os.system("flatpak info %s >/dev/null 2>&1" % fp) != 0:
+                return "not installed"
+        return "installed"
+    home = os.environ.get("HOME") or ""
+    apps = os.path.join(home, "AppImages")
+    if os.path.isdir(apps):
+        for fn in os.listdir(apps):
+            if item["id"].replace("_", "").lower() in fn.replace("_", "").replace("-", "").lower():
+                return "in ~/AppImages"
+    return "not installed"
+
+
+def filter_items(items, query):
+    q = query.strip().lower()
+    if not q:
+        return list(items)
+    out = []
+    for item in items:
+        blob = " ".join((item["id"], item["name"], item["desc"], item["kind"])).lower()
+        if q in blob:
+            out.append(item)
+    return out
+
+
+def self_check():
+    colors, found = parse_colors(theme_file())
+    items = load_items()
+    matched = filter_items(items, "cursor")
+    print("THEME background=%s foreground=%s accent=%s source=%s" % (
+        colors["background"], colors["foreground"], colors["accent"],
+        "file" if found else "fallback"))
+    print("ITEMS %d" % len(items))
+    print("FILTER cursor -> %s" % ",".join(i["id"] for i in matched))
+    # The palette is usable as 256-color indexes.
+    for key in ("background", "foreground", "accent"):
+        n = hex_to_256(colors[key])
+        if not 0 <= n <= 255:
+            print("bad color index", key, file=sys.stderr)
+            return 1
+    return 0
+
+
+def run_tui():
+    import curses
+    items = load_items()
+    colors, _found = parse_colors(theme_file())
+    for item in items:
+        item["state"] = installed_state(item)
+    selected = set()
+    query = ""
+    cursor = 0
+
+    def paint(stdscr):
+        nonlocal cursor, query
+        curses.curs_set(0)
+        if curses.has_colors():
+            curses.start_color()
+            curses.use_default_colors()
+            pairs = {
+                1: ("foreground", "background"),
+                2: ("background", "accent"),
+                3: ("selection_foreground", "selection_background"),
+                4: ("accent", "background"),
+                5: ("muted", "background"),
+            }
+            for n, (fg, bg) in pairs.items():
+                curses.init_pair(n, hex_to_256(colors[fg]), hex_to_256(colors[bg]))
+        else:
+            for n in range(1, 6):
+                curses.init_pair(n, curses.COLOR_WHITE, curses.COLOR_BLACK)
+        body = curses.color_pair(1)
+        title = curses.color_pair(2)
+        hi = curses.color_pair(3)
+        accent = curses.color_pair(4)
+        muted = curses.color_pair(5)
+        while True:
+            stdscr.erase()
+            h, w = stdscr.getmaxyx()
+            shown = filter_items(items, query)
+            if cursor >= len(shown):
+                cursor = max(0, len(shown) - 1)
+            head = " Add optional apps "
+            stdscr.addnstr(0, 0, head.ljust(w), w, title)
+            hint = " filter: %s    space select  enter install  esc quit " % (query or "(type to search)")
+            stdscr.addnstr(1, 0, hint.ljust(w), w, accent)
+            top = 2
+            view = max(1, h - top - 1)
+            start = 0
+            if cursor >= view:
+                start = cursor - view + 1
+            for i, item in enumerate(shown[start:start + view]):
+                row = top + i
+                mark = "*" if item["id"] in selected else " "
+                state = item.get("state") or ""
+                line = " %s %-22s %-16s %s  %s" % (mark, item["name"][:22], state[:16], item["kind"], item["id"])
+                attr = hi if start + i == cursor else body
+                stdscr.addnstr(row, 0, line.ljust(w), w, attr)
+            foot = " %d selected " % len(selected)
+            if h > 2:
+                # writing the bottom-right cell raises curses.error
+                stdscr.addnstr(h - 1, 0, foot.ljust(w - 1), w - 1, muted)
+            stdscr.refresh()
+            ch = stdscr.getch()
+            # letters go to the search; q quits only while it is empty
+            if ch == 27 or (ch == ord("q") and not query):
+                return []
+            if ch == curses.KEY_UP:
+                cursor = max(0, cursor - 1)
+            elif ch == curses.KEY_DOWN:
+                cursor = min(max(0, len(shown) - 1), cursor + 1)
+            elif ch in (curses.KEY_BACKSPACE, 127, 8):
+                query = query[:-1]
+                cursor = 0
+            elif ch == ord(" ") and shown:
+                gid = shown[cursor]["id"]
+                if gid in selected:
+                    selected.discard(gid)
+                else:
+                    selected.add(gid)
+            elif ch in (10, 13, curses.KEY_ENTER):
+                if not selected:
+                    continue
+                return [it["id"] for it in items if it["id"] in selected]
+            elif 32 <= ch <= 126 and ch != ord(" "):
+                query += chr(ch)
+                cursor = 0
+
+    os.environ.setdefault("ESCDELAY", "25")
+    return curses.wrapper(paint)
+
+
+def install(ids):
+    cmd = os.environ.get("OMAXIAN_OPTIONAL_BIN") or "omaxian-optional"
+    rc = subprocess.call([cmd, "install"] + ids)
+    # The menu opens a terminal just for this: keep the result on screen.
+    try:
+        input("\nPress Enter to close.")
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return rc
+
+
+def main(argv):
+    if "--self-check" in argv or "--help" in argv and "--self-check" in argv:
+        return self_check()
+    if "--help" in argv or "-h" in argv:
+        print(__doc__.strip())
+        return 0
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print("omaxian-optional-tui: need a terminal (or --self-check)", file=sys.stderr)
+        return 1
+    ids = run_tui()
+    return install(ids) if ids else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv) or 0)

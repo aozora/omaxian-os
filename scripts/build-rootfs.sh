@@ -1,23 +1,15 @@
 #!/bin/bash
 # Build the live root filesystem.   (run as root, e.g. sudo -E)
-#   build-rootfs.sh base   -> $BUILDDIR/rootfs-base
-#   build-rootfs.sh full   -> $BUILDDIR/rootfs-full (= base + preinstalled
-#                             Flatpaks + offline AppImage/OpenRA payload)
+#   build-rootfs.sh        -> $BUILDDIR/rootfs
 # Stages are stamped in <rootfs>.stamps/ so an interrupted build resumes.
 # On this box set BUILD_MIRROR=http://127.0.0.1:8099/merged (see tools/).
 . "$(dirname "$0")/lib.sh"
 [ "$(id -u)" -eq 0 ] || die "run as root (sudo -E $0 $*)"
 need mmdebstrap chroot python3
-FLAVOR=${1:-base}
-R="$BUILDDIR/rootfs-$FLAVOR"; ST="$R.stamps"; mkdir -p "$ST"
-LOG="$BUILDDIR/rootfs-$FLAVOR.log"
+[ $# = 0 ] || die "usage: build-rootfs.sh (there is one image since 0.4.1; no flavor argument)"
+R="$BUILDDIR/rootfs"; ST="$R.stamps"; mkdir -p "$ST"
+LOG="$BUILDDIR/rootfs.log"
 CH() { "$TOPDIR/scripts/chroot-run.sh" "$R" "$@"; }
-# Like CH, but the root is set up with pivot_root (bwrap) instead of chroot: the
-# kernel refuses new user namespaces inside a chroot, so Flatpak's apply_extra
-# sandbox ("extra-data" apps such as Zoom) only works this way.
-BW() { bwrap --bind "$R" / --dev-bind /dev /dev --proc /proc --ro-bind /sys /sys --tmpfs /run --tmpfs /tmp \
-	--clearenv --setenv HOME /root --setenv TERM dumb --setenv LANG C.UTF-8 \
-	--setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"; }
 # Remove a rootfs safely: a killed earlier run can leave /dev /proc /sys bind
 # mounts inside it, and a plain rm -rf would then delete the HOST's /dev nodes.
 rm_rootfs() { local d=$1; [ -e "$d" ] || return 0
@@ -150,6 +142,20 @@ s_fonts()   { # fonts without Recommends (they drag in the Noto extra packs)
 }
 s_user()    { inst 40-user.list; }
 s_omaxian() { CH apt-get update; inst 50-omaxian.list 55-community-apps.list 56-community-plugins.list; }
+# VoxType: the pinned, signature-verified upstream .deb + Omaxian's X11/sysvinit
+# integration. The speech model is downloaded on first use.
+s_voxtype() {
+	local d=/var/cache/omaxian/voxtype vx
+	rm -rf "$R$d"; mkdir -p "$R$d"
+	bash "$TOPDIR/scripts/fetch-voxtype.sh" "$R$d"
+	vx=$(ls "$OUTDIR"/debs/omaxian-voxtype_*_all.deb 2>/dev/null | sort -V | tail -1)
+	[ -n "$vx" ] || die "out/debs/omaxian-voxtype_*.deb missing: run scripts/build-packages.sh"
+	cp "$vx" "$R$d/"
+	CH apt-get update
+	# no Recommends: wtype / wl-clipboard are Wayland-only
+	CH $APT install --no-install-recommends "$d/voxtype_${VOXTYPE_VERSION}-${VOXTYPE_DEB_REV}_amd64.deb" "$d/${vx##*/}"
+	rm -rf "$R$d"
+}
 s_extrepo() {
 	CH extrepo enable brave_release
 	CH extrepo enable librewolf
@@ -289,9 +295,9 @@ strip_excluded() { # files unpacked before the dpkg excludes were in place (boot
 	find "$d/locale" -mindepth 1 -maxdepth 1 ! -name locale.alias ! -name 'en' ! -name 'en_*' ! -name it -exec rm -rf {} + 2>/dev/null || true
 }
 
-s_payload() { # both ISOs: AppImages of manifest class "base" (OnlyOffice) +
+s_payload() { # AppImages of manifest class "base" (OnlyOffice) +
 	# the omaxian-voxtype integration .deb (5 KB; omaxian-optional installs it
-	# with the pinned upstream voxtype .deb on a base install)
+	# with the pinned upstream voxtype .deb if VoxType is added back later)
 	local d="$R/usr/share/omaxian/payload" id glob method source class rest f n=0
 	mkdir -p "$d/appimages" "$d/debs"
 	shopt -s nullglob nocaseglob
@@ -305,7 +311,7 @@ s_payload() { # both ISOs: AppImages of manifest class "base" (OnlyOffice) +
 	f=$(ls "$OUTDIR"/debs/omaxian-voxtype_*_all.deb 2>/dev/null | sort -V | tail -1)
 	[ -n "$f" ] || die "out/debs/omaxian-voxtype_*.deb missing: run scripts/build-packages.sh"
 	rm -f "$d"/debs/omaxian-voxtype_*.deb; cp "$f" "$d/debs/"
-	msg "payload (base): $n AppImage(s) of class base ($(du -sh "$d/appimages" | cut -f1)), ${f##*/}"
+	msg "payload: $n AppImage(s) of class base ($(du -sh "$d/appimages" | cut -f1)), ${f##*/}"
 }
 
 # dpkg must only know installed packages: no "rc" (removed, config files
@@ -377,15 +383,18 @@ EOS
 	unpark_omaxian_sources
 	dpkg_hygiene
 	keep_manual
+	# The published apt repo lists architecture all (scripts/publish-binary-all.py).
+	# Record that so the image checks do not need the network.
+	local rel arch
+	rel="$LOCALREPO/dists/$OMAXIAN_APT_SUITE/Release"
+	arch=$(grep '^Architectures:' "$rel" || true)
+	mkdir -p "$R/usr/share/omaxian"
+	printf '%s\n' "$arch" > "$R/usr/share/omaxian/apt-architectures"
+	grep -qw all <<<"$arch" || die "local apt Release does not list architecture all ($arch). Run scripts/make-repo.sh (publish-binary-all) before the rootfs."
 	# LCOS-style fail-the-build "present" checks (scripts/check-present.sh).
-	bash "$TOPDIR/scripts/check-present.sh" "$R" "$FLAVOR"
+	bash "$TOPDIR/scripts/check-present.sh" "$R"
 	# Package source list while apt lists still exist (exact suites).
-	# The full image's lists were copied before s_optional_pool deleted them.
-	ps_lists=()
-	if [ -d "$BUILDDIR/rootfs-$FLAVOR.apt-lists" ] && compgen -G "$BUILDDIR/rootfs-$FLAVOR.apt-lists/*_Packages" >/dev/null; then
-		ps_lists=(--lists "$BUILDDIR/rootfs-$FLAVOR.apt-lists")
-	fi
-	bash "$TOPDIR/tools/package-sources.sh" --rootfs "$R" --flavor "$FLAVOR" --docs "${ps_lists[@]}"
+	bash "$TOPDIR/tools/package-sources.sh" --rootfs "$R" --docs
 	rm -f "$R/usr/sbin/policy-rc.d" "$R/tmp/preseed.cfg" \
 		"$R/usr/share/keyrings/omaxian-build-keyring.pgp"
 	if grep -a -q 'DO NOT TRUST' "$R"/usr/share/keyrings/* 2>/dev/null; then
@@ -396,176 +405,26 @@ EOS
 	rm -rf "$R"/var/lib/apt/lists/* "$R"/var/cache/apt/*.bin "$R"/tmp/* "$R"/root/.cache
 	: > "$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id"
 	find "$R/var/log" -type f -exec truncate -s0 {} +
-	CH dpkg-query -W -f '${Package}\t${Version}\n' > "$OUTDIR/omaxian-$FLAVOR.packages"
+	CH dpkg-query -W -f '${Package}\t${Version}\n' > "$OUTDIR/omaxian.packages"
 }
 
-s_full_from_base() {
-	[ -e "$BUILDDIR/rootfs-base.stamps/finalize" ] || die "build the base rootfs first"
-	rm_rootfs "$R"; cp -a "$BUILDDIR/rootfs-base" "$R"
-	printf '#!/bin/sh\nexit 101\n' > "$R/usr/sbin/policy-rc.d"; chmod +x "$R/usr/sbin/policy-rc.d"
-	# Full is a fresh copy, but refresh all indexes and supported upgrades too.
-	serve_repo
-	s_apt_setup
-	CH dpkg-query -W -f '${Package}\t${Version}\n' > "$OUTDIR/omaxian-full.before-upgrade.packages"
-	s_upgrade
-	CH dpkg-query -W -f '${Package}\t${Version}\n' > "$OUTDIR/omaxian-full.after-upgrade.packages"
-	# s_optional_pool later deletes apt lists; keep a copy so package-sources.sh
-	# can still name exact suites (excalibur / updates / security / backports).
-	mkdir -p "$BUILDDIR/rootfs-full.apt-lists"
-	find "$BUILDDIR/rootfs-full.apt-lists" -mindepth 1 -delete
-	if [ -d "$R/var/lib/apt/lists" ]; then
-		find "$R/var/lib/apt/lists" -maxdepth 1 -type f -name '*_Packages' -exec cp -a {} "$BUILDDIR/rootfs-full.apt-lists/" \;
-	fi
-	# Flatpaks preinstalled system-wide (firstboot only updates them)
-	CH flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-	# One app at a time, via BW: "extra-data" apps (Zoom) run apply_extra under
-	# bwrap. Anything that still fails is left to omaxian-firstboot (online).
-	local a missing=()
-	# + the optional groups' Flatpaks (Telegram; field 6 of optional-groups.list):
-	# preinstalled too, omaxian-firstboot removes the ones not picked in Calamares
-	for a in $(read_list "$TOPDIR/config/flatpaks.list") \
-		$(bash "$TOPDIR/scripts/gen-netinstall.sh" --optional-flatpaks "$TOPDIR/config/optional-groups.list" /dev/stdout | read_list /dev/stdin | cut -d'|' -f2); do
-		BW flatpak install --system -y --noninteractive flathub "$a" || missing+=("$a")
-	done
-	[ ${#missing[@]} = 0 ] || warn "flatpaks NOT preinstalled (firstboot installs them online): ${missing[*]}"
-	# offline payload (user supplies payload/appimages/*.AppImage, payload/openra/{Content,maps})
-	# Only the manifest's "bundled" rows are copied ("base" ones are already
-	# there, s_payload): "optional" ones (Extra apps,
-	# downloaded after install when picked) and files no row matches stay out.
-	mkdir -p "$R/usr/share/omaxian/payload/appimages"
-	cp -a "$PAYLOADDIR/openra" "$R/usr/share/omaxian/payload/"
-	find "$R/usr/share/omaxian/payload" -name .gitkeep -delete
-	for x in settings.yaml logs replays player.oraid; do rm -rf "$R/usr/share/omaxian/payload/openra/$x"; done
-	local id glob method source class rest f n=0 nomiss=()
-	shopt -s nullglob nocaseglob
-	while IFS=$'\t' read -r id glob method source class rest; do
-		[[ -z $id || $id == \#* || ${class:-bundled} == optional ]] && continue
-		f=( "$PAYLOADDIR"/appimages/$glob )
-		[ ${#f[@]} -gt 0 ] || { nomiss+=("$id"); continue; }
-		[ -e "$R/usr/share/omaxian/payload/appimages/${f[0]##*/}" ] && { n=$((n+1)); continue; }
-		cp -a "${f[0]}" "$R/usr/share/omaxian/payload/appimages/"; n=$((n+1))
-	done < "$TOPDIR/config/appimages.manifest"
-	shopt -u nullglob nocaseglob
-	[ ${#nomiss[@]} = 0 ] || warn "bundled AppImages missing from payload/appimages (firstboot fetches them online): ${nomiss[*]}"
-	msg "payload: $n bundled AppImages ($(du -sh "$R/usr/share/omaxian/payload/appimages" | cut -f1))"
-	[ "$n" -gt 0 ] || warn "payload/appimages is empty: the full ISO will have no offline AppImages"
-	s_optional_pool
-	# 7th Calamares group, full ISO only (offline pool): VoxType. Not offered
-	# on the base ISO at all (it is not in any online archive).
-	bash "$TOPDIR/scripts/gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" \
-		"$R/etc/calamares/modules/netinstall.conf" "$TOPDIR/config/optional-groups-full.list" \
-		--appimages "$TOPDIR/config/appimages.manifest"
-	full_only_pkgs | tr ' ' '\n' | sed '/^$/d' > "$R/etc/calamares/omaxian-offline-only.list"
-	# marker for omaxian-firstboot: this system ships everything offline, so
-	# first boot is complete without network once nothing is missing
-	mkdir -p "$R/var/lib/omaxian"; date -Is > "$R/var/lib/omaxian/full-offline"
-	s_finalize
-}
-
-full_only_pkgs() { grep -vE '^\s*(#|$)' "$TOPDIR/config/optional-groups-full.list" | cut -d'|' -f5 | tr '\n' ' '; }
-s_optional_pool() { # full ISO: the netinstall groups as an offline apt pool
-	local pool=/var/cache/omaxian/optional-pool pk vx
-	pk=$(grep -vE '^\s*(#|$)' "$TOPDIR/config/optional-groups.list" | cut -d'|' -f5 | tr '\n' ' ')
-	mkdir -p "$R$pool"
-	# full-only group: the pinned, signature-verified upstream VoxType .deb +
-	# our integration package (neither is in an archive)
-	"$TOPDIR/scripts/fetch-voxtype.sh" "$R$pool"
-	vx=$(ls "$OUTDIR"/debs/omaxian-voxtype_*_all.deb 2>/dev/null | tail -1)
-	[ -n "$vx" ] || die "out/debs/omaxian-voxtype_*.deb missing: run scripts/build-packages.sh"
-	cp "$vx" "$R$pool/"
-	cat > "$R/etc/apt/sources.list.d/omaxian-build-pool.sources" <<EOS
-Types: deb
-URIs: $BUILD_MIRROR
-Suites: $DEVUAN_SUITE $DEVUAN_SUITE-updates $DEVUAN_SUITE-security $DEVUAN_SUITE-backports
-Components: $DEVUAN_COMPONENTS
-EOS
-	# only the build mirror: with the image's own https sources enabled too,
-	# apt-get's failover after an "Ign" ran out of memory (13 GB, OOM-killed)
-	local O=(-o Dir::Etc::sourcelist=sources.list.d/omaxian-build-pool.sources -o Dir::Etc::sourceparts=-)
-	CH apt-get "${O[@]}" update
-	# reuse debs from an earlier build (build/dl/optional-pool)
-	mkdir -p "$BUILDDIR/dl/optional-pool"
-	cp -n "$BUILDDIR"/dl/optional-pool/*.deb "$R$pool/" 2>/dev/null || true
-	# Optional verified parallel prefetch for reconstructed builds on slow mirrors.
-	# The helper consumes SHA256 values from authenticated APT indexes; apt
-	# still performs its normal archive checks on installation/resolution.
-	if [ -n "${OMAXIAN_SIGNED_PREFETCH_HELPER:-}" ]; then
-		CH apt-get "${O[@]}" -qq --print-uris --download-only -o Acquire::ForceHash=sha256 install $pk > "$BUILDDIR/full-pool-uris.sha256"
-		python3 "$OMAXIAN_SIGNED_PREFETCH_HELPER" "$BUILDDIR/full-pool-uris.sha256" "$R$pool"
-	fi
-	# everything the groups need on top of the base system (the base already
-	# has the rest): download only, into the pool
-	CH apt-get "${O[@]}" -y --download-only -o Dir::Cache::archives="$pool" install $pk
-	# archive dependencies of the two local debs (xclip, libnotify-bin, ...);
-	# no Recommends: wtype / wl-clipboard are Wayland-only
-	CH apt-get "${O[@]}" -y --download-only --no-install-recommends -o Dir::Cache::archives="$pool" install \
-		$(cd "$R" && ls ."$pool"/voxtype_*.deb ."$pool"/omaxian-voxtype_*.deb | sed 's|^\.||')
-	# Calamares' packages module purges the live packages and autoremoves their
-	# dependencies BEFORE it installs the picked groups; group dependencies that
-	# only the live packages pulled in (krita: libxcb-res0, libqt6core5compat6)
-	# would then be missing offline. Put those into the pool as well.
-	local live gone need extra
-	live=$(sed -n 's/^ *- \([a-z0-9][a-z0-9.+-]*\)$/\1/p' "$TOPDIR/packages/omaxian-calamares-settings/files/etc/calamares/modules/packages.conf" | tr '\n' ' ')
-	gone=$(CH apt-get "${O[@]}" -s --purge remove --auto-remove $live | awk '$1=="Purg"||$1=="Remv"{print $2}' | sort -u)
-	need=$(CH apt-cache "${O[@]}" depends --recurse --no-suggests --no-conflicts --no-breaks --no-replaces --no-enhances $pk | grep -v '^[ <]' | sort -u)
-	extra=$(comm -12 <(echo "$gone") <(echo "$need") | tr '\n' ' ')
-	msg "optional pool: live-only dependencies added: ${extra:-none}"
-	[ -z "$extra" ] || CH sh -c "cd $pool && apt-get ${O[*]} download $extra"
-	rm -rf "$R$pool/partial" "$R$pool/lock"
-	local f; for f in "$R$pool"/*.deb; do # not the local debs (own cache / out/debs)
-		case "${f##*/}" in voxtype_*|omaxian-voxtype_*) ;; *) cp -n "$f" "$BUILDDIR/dl/optional-pool/";; esac
-	done
-	CH sh -c "cd $pool && apt-ftparchive packages . > Packages"
-	# offline sanity: every group (incl. the full-only one) resolves from the
-	# pool + what is already installed, with no other source
-	echo "deb [trusted=yes] file:$pool ./" > "$R/etc/apt/sources.list.d/omaxian-pool-check.list"
-	local P=(-o Dir::Etc::sourcelist=sources.list.d/omaxian-pool-check.list -o Dir::Etc::sourceparts=-)
-	CH apt-get "${P[@]}" update >/dev/null
-	CH apt-get "${P[@]}" -s install $pk $(full_only_pkgs) > "$BUILDDIR/optional-pool-check.log" 2>&1 \
-		|| { cat "$BUILDDIR/optional-pool-check.log"; die "optional pool does not resolve offline"; }
-	msg "optional pool: offline resolve OK ($(grep -c '^Inst ' "$BUILDDIR/optional-pool-check.log") to install)"
-	# the reused cache (build/dl/optional-pool) also holds debs no group needs any
-	# more (a package dropped from a group, older versions): keep only what the
-	# offline install uses + the live-only dependencies + the local VoxType debs
-	local keep n=0; keep=$( { awk '$1=="Inst"{print $2}' "$BUILDDIR/optional-pool-check.log"; echo "$extra" | tr ' ' '\n'; } | sort -u)
-	for f in "$R$pool"/*.deb; do
-		case "${f##*/}" in voxtype_*|omaxian-voxtype_*) continue;; esac
-		grep -qxF "$(dpkg-deb -f "$f" Package)" <<<"$keep" || { rm -f "$f"; n=$((n+1)); }
-	done
-	if [ "$n" -gt 0 ]; then
-		msg "optional pool: dropped $n unused debs from the reused cache"
-		CH sh -c "cd $pool && apt-ftparchive packages . > Packages"
-		CH apt-get "${P[@]}" update >/dev/null
-		CH apt-get "${P[@]}" -s install $pk $(full_only_pkgs) > "$BUILDDIR/optional-pool-check.log" 2>&1 \
-			|| { cat "$BUILDDIR/optional-pool-check.log"; die "optional pool does not resolve offline after pruning"; }
-		msg "optional pool: offline resolve OK after pruning ($(grep -c '^Inst ' "$BUILDDIR/optional-pool-check.log") to install)"
-	fi
-	rm -f "$R/etc/apt/sources.list.d/omaxian-pool-check.list"
-	rm -f "$R/etc/apt/sources.list.d/omaxian-build-pool.sources"; rm -rf "$R"/var/lib/apt/lists/*
-	msg "optional pool: $(ls "$R$pool"/*.deb | wc -l) debs, $(du -sh "$R$pool" | cut -f1)"
-}
-
-exec > >(tee -a "$LOG") 2>&1
-msg "building $FLAVOR rootfs in $R (mirror $BUILD_MIRROR) at $(date)"
-if [ "$FLAVOR" = full ]; then
-	stage full s_full_from_base
-else
-	stage bootstrap s_bootstrap
-	serve_repo
-	stage apt-setup s_apt_setup
-	stage prefetch s_prefetch
-	stage base s_base
-	stage xlibre s_xlibre
-	stage desktop s_desktop
-	stage fonts s_fonts
-	stage user s_user
-	stage omaxian s_omaxian
-	stage extrepo s_extrepo
-	stage live s_live
-	stage upgrade s_upgrade
-	stage configure s_configure
-	stage payload s_payload
-	stage finalize s_finalize
-fi
+msg "building rootfs in $R (mirror $BUILD_MIRROR) at $(date)"
+stage bootstrap s_bootstrap
+serve_repo
+stage apt-setup s_apt_setup
+stage prefetch s_prefetch
+stage base s_base
+stage xlibre s_xlibre
+stage desktop s_desktop
+stage fonts s_fonts
+stage user s_user
+stage omaxian s_omaxian
+stage voxtype s_voxtype
+stage extrepo s_extrepo
+stage live s_live
+stage upgrade s_upgrade
+stage configure s_configure
+stage payload s_payload
+stage finalize s_finalize
 "$TOPDIR/scripts/umount-chroot.sh" "$R" >/dev/null 2>&1 || true
-msg "rootfs $FLAVOR ready: $(du -sh --one-file-system "$R" | cut -f1)"
+msg "rootfs ready: $(du -sh --one-file-system "$R" | cut -f1)"

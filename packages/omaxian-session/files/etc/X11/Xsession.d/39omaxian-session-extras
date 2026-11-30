@@ -1,0 +1,7 @@
+# /etc/X11/Xsession.d/39omaxian-session-extras  (sourced by /etc/X11/Xsession)
+# Omaxian OS: extra Omaxian Menu entries (once per user) and the welcome window
+# at the first login of an installed system.
+if [ -x /usr/libexec/omaxian/session-extras ] && [ "$(id -u)" -ne 0 ]; then
+	/usr/libexec/omaxian/session-extras menu >/dev/null 2>&1 || true
+	( /usr/libexec/omaxian/session-extras welcome & ) >/dev/null 2>&1
+fi

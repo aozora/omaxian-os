@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hermetic tests for scripts/check-present.sh: a fake root with every required
-# path must pass; removing one path must fail and name it; full-only items
+# path must pass; removing one path must fail and name it; VoxType
 # are not required on base.
 set -u
 cd "$(dirname "$0")/.." || exit
@@ -17,7 +17,7 @@ pkg_st() { printf 'Package: %s\nStatus: install ok installed\nVersion: 1\n\n' "$
 # Plant every path check-present.sh requires for the given flavor.
 # $1 = dest root
 populate() {
-	local R=$1 flavor=${2:-base}
+	local R=$1
 	mkdir -p "$R/var/lib/dpkg/updates" "$R/var/lib/dpkg/info" "$R/var/lib/dpkg/triggers"
 	: > "$R/var/lib/dpkg/available"
 	: > "$R/var/lib/dpkg/status"
@@ -53,61 +53,62 @@ populate() {
 	install_bin /usr/bin/calamares
 	install_bin /usr/bin/omaxian-install
 	install_bin /usr/libexec/omaxian/keep-manual
+	install_f /etc/NetworkManager/conf.d/wifi-powersave-off.conf "$(printf '%s\n' '[connection]' 'wifi.powersave = 2')"
+	install_f /etc/elogind/logind.conf.d/omaxian.conf "$(printf '%s\n' '[Login]' 'IdleAction=ignore' 'HandleLidSwitchExternalPower=ignore')"
+	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.1"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.1 (Tato Shippuden)"')"
+	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.2"' 'VERSION_ID="0.4.1"')"
+	install_bin /usr/bin/omaxian-optional-tui
+	install_f /usr/share/applications/omaxian-optional.desktop 'Exec=omaxian-optional-tui'
+	install_f /usr/share/omaxian/flatpaks.list 'us.zoom.Zoom'
+	install_f /usr/share/calamares/branding/omaxian/branding.desc 'supportUrl:          "https://github.com/aozora/omaxian-os"
+knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
+	install_f /etc/calamares/settings.conf 'netinstall@plugins'
+	install_f /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py 'x'
+	install_f /usr/share/omaxian/apt-architectures 'Architectures: amd64 all'
+	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.18.0' 'omawrite 0.7.8' 'disktree 1.5.0' 'apps-aa86863 omarchy-local-ai omareel omawrite' 'apps-71581d4 folio omarchy-meeting-recorder' 'shell-commit d46ae5293cfd3437f38ef3320bb21b6290048254')"
+	install_bin /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
+	install_f /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd'
 	install_f /usr/share/omaxian/payload/appimages/DesktopEditors-x86_64.AppImage
 	local a
 	for a in aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite plain signed; do
 		install_bin /usr/share/omaxian/home-template/.local/bin/$a
 		install_f /usr/share/omaxian/home-template/.local/share/applications/${a}.desktop
 	done
-	if [ "$flavor" = full ]; then
-		install_f /var/lib/omaxian/full-offline
-		install_f /var/cache/omaxian/optional-pool/Packages
-		install_f /var/cache/omaxian/optional-pool/voxtype_1.1.1-1_amd64.deb
-		install_f /var/cache/omaxian/optional-pool/omaxian-voxtype_1.1.1-3_all.deb
-	fi
+	for a in /usr/bin/voxtype /usr/lib/voxtype/voxtype-avx2 /usr/lib/voxtype/voxtype-baseline \
+		/usr/bin/omaxian-voxtype-toggle /usr/bin/omaxian-plugins /usr/share/omaxian/src/omaxian-plugins.sh \
+		/usr/bin/omaxian-welcome /usr/libexec/omaxian/session-extras; do
+		install_bin "$a"
+	done
+	for a in /usr/share/omaxian/src/community-plugins/README /usr/share/omaxian/welcome/shell.qml \
+		/usr/share/omaxian/welcome/content.json /etc/X11/Xsession.d/39omaxian-session-extras; do
+		install_f "$a"
+	done
 	local p
 	for p in grub2-common grub-pc-bin grub-efi-amd64-bin plymouth omaxian-branding \
 		lightdm lightdm-gtk-greeter quickshell omaxian-session i3-wm \
 		omaxian-strata omaxian-ydotool sysvinit-core eudev pipewire \
 		xserver-xlibre-core omaxian-base omaxian-fonts-nerd \
-		omaxian-calamares-settings calamares; do
+		omaxian-calamares-settings calamares heif-thumbnailer qt6-image-formats-plugins \
+		voxtype omaxian-voxtype; do
 		pkg_st "$p" >> "$R/var/lib/dpkg/status"
 	done
 }
 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
-populate "$T/base" base
-if bash "$CHK" "$T/base" base >"$T/base.out" 2>"$T/base.err"; then
-	ok "populated base root passes"
+populate "$T/base"
+if bash "$CHK" "$T/base" >"$T/base.out" 2>"$T/base.err"; then
+	ok "populated root passes"
 else
-	bad "populated base root failed: $(cat "$T/base.err")"
+	bad "populated root failed: $(cat "$T/base.err")"
 fi
 
-# full-only paths must not be required on base
-if grep -q 'optional-pool\|full-offline' "$T/base.err"; then
-	bad "base check mentioned full-only paths"
-else
-	ok "base check does not require full-only paths"
-fi
-
-populate "$T/full" full
-if bash "$CHK" "$T/full" full >"$T/full.out" 2>"$T/full.err"; then
-	ok "populated full root passes"
-else
-	bad "populated full root failed: $(cat "$T/full.err")"
-fi
-
-# auto-detect flavor from the full-offline marker
-if bash "$CHK" "$T/full" >"$T/auto.out" 2>"$T/auto.err"; then
-	ok "flavor defaults to full when full-offline exists"
-else
-	bad "auto flavor failed: $(cat "$T/auto.err")"
-fi
+# the removed flavor argument is refused
+bash "$CHK" "$T/base" full >/dev/null 2>&1; [ $? = 2 ] && ok "flavor argument refused (one ISO)" || bad "flavor argument accepted"
 
 # missing grub-install is named and fails
 rm -f "$T/base/usr/sbin/grub-install"
-if bash "$CHK" "$T/base" base >"$T/miss.out" 2>"$T/miss.err"; then
+if bash "$CHK" "$T/base" >"$T/miss.out" 2>"$T/miss.err"; then
 	bad "check passed after removing grub-install"
 else
 	grep -Fq '/usr/sbin/grub-install' "$T/miss.err" \
@@ -118,7 +119,7 @@ fi
 # restore grub-install, drop a BIOS GRUB module
 install -D /dev/null "$T/base/usr/sbin/grub-install"; chmod +x "$T/base/usr/sbin/grub-install"
 rm -f "$T/base/usr/lib/grub/i386-pc/normal.mod"
-if bash "$CHK" "$T/base" base >"$T/mod.out" 2>"$T/mod.err"; then
+if bash "$CHK" "$T/base" >"$T/mod.out" 2>"$T/mod.err"; then
 	bad "check passed after removing i386-pc/normal.mod"
 else
 	grep -Fq '/usr/lib/grub/i386-pc/normal.mod' "$T/mod.err" \
@@ -129,7 +130,7 @@ fi
 # qs missing
 install -D /dev/null "$T/base/usr/lib/grub/i386-pc/normal.mod"
 rm -f "$T/base/usr/bin/qs"
-if bash "$CHK" "$T/base" base >"$T/qs.out" 2>"$T/qs.err"; then
+if bash "$CHK" "$T/base" >"$T/qs.out" 2>"$T/qs.err"; then
 	bad "check passed after removing qs"
 else
 	grep -Fq '/usr/bin/qs' "$T/qs.err" \
@@ -137,21 +138,19 @@ else
 		|| bad "error did not name qs: $(cat "$T/qs.err")"
 fi
 
-# full flavor without the optional pool fails, and says so
-populate "$T/full2" base
-# no full-offline / pool
-if bash "$CHK" "$T/full2" full >"$T/ff.out" 2>"$T/ff.err"; then
-	bad "full check passed without optional pool"
+# VoxType is preinstalled: its absence fails
+populate "$T/vx"
+rm -f "$T/vx/usr/lib/voxtype/voxtype-avx2"
+if bash "$CHK" "$T/vx" >"$T/vx.out" 2>"$T/vx.err"; then
+	bad "check passed without the VoxType binary"
 else
-	grep -q 'optional-pool\|full-offline' "$T/ff.err" \
-		&& ok "full check reports missing pool / full-offline" \
-		|| bad "full error was unclear: $(cat "$T/ff.err")"
+	grep -q 'voxtype-avx2' "$T/vx.err" && ok "missing VoxType binary is named" || bad "voxtype error unclear: $(cat "$T/vx.err")"
 fi
 
 # wrong greeter session
-populate "$T/g" base
+populate "$T/g"
 printf 'greeter-session=something-else\nuser-session=omaxian\n' > "$T/g/etc/lightdm/lightdm.conf.d/50-omaxian.conf"
-if bash "$CHK" "$T/g" base >"$T/g.out" 2>"$T/g.err"; then
+if bash "$CHK" "$T/g" >"$T/g.out" 2>"$T/g.err"; then
 	bad "check passed with a wrong greeter-session"
 else
 	grep -q 'greeter-session' "$T/g.err" \
@@ -160,7 +159,7 @@ else
 fi
 
 # missing package in dpkg status
-populate "$T/p2" base
+populate "$T/p2"
 python3 - "$T/p2/var/lib/dpkg/status" <<'PY'
 import sys, pathlib
 text = pathlib.Path(sys.argv[1]).read_text()
@@ -168,7 +167,7 @@ parts = text.split("\n\n")
 keep = [p for p in parts if not p.startswith("Package: quickshell\n")]
 pathlib.Path(sys.argv[1]).write_text("\n\n".join(keep).rstrip()+"\n")
 PY
-if bash "$CHK" "$T/p2" base >"$T/pk.out" 2>"$T/pk.err"; then
+if bash "$CHK" "$T/p2" >"$T/pk.out" 2>"$T/pk.err"; then
 	bad "check passed with quickshell not installed in dpkg"
 else
 	grep -q 'package quickshell' "$T/pk.err" \

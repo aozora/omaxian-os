@@ -2,3 +2,5 @@ files/usr/* usr/
 files/etc/* etc/
 vendor/src usr/share/omaxian/
 vendor/home-template usr/share/omaxian/
+vendor/community-plugins usr/share/omaxian/
+vendor/prebuilt-versions usr/share/omaxian/

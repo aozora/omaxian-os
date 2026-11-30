@@ -26,14 +26,6 @@ rm -f /etc/dpkg/dpkg.cfg.d/90omaxian-live-excludes
 # GRUB: desktop-base leaves its own theme in /etc/default/grub; Omaxian's
 # theme/defaults live in /etc/default/grub.d (plus 00calamares.cfg from grubcfg)
 [ -f /etc/default/grub ] && sed -i '/desktop-base\/grub-themes/d' /etc/default/grub
-# Full ISO: offline apt pool for the optional (netinstall) groups. The
-# packages module installs from it; omaxianoptional removes it afterwards.
-POOL=/var/cache/omaxian/optional-pool
-if [ -f $POOL/Packages ]; then
-	echo "deb [trusted=yes] file:$POOL ./" > /etc/apt/sources.list.d/omaxian-optional-pool.list
-	apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/omaxian-optional-pool.list \
-		-o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 >/dev/null 2>&1 || true
-fi
 # the packages module purges the live packages next and autoremoves their
 # dependencies: keep user-facing packages (fdisk, ...) manually installed.
 # The image already has these marks (build-rootfs.sh); this covers an image

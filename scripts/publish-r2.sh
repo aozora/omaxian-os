@@ -2,8 +2,9 @@
 # Publish to Cloudflare R2 (S3 API).  NOT run by the build; run it by hand or in CI.
 #   publish-r2.sh apt   -> $LOCALREPO/{dists,pool,omaxian-archive-keyring.pgp} -> s3://omaxian-apt  (https://apt.omaxian.org)
 #   publish-r2.sh iso   -> $OUTDIR/*.iso, each .sha256, and SHA256SUMS       -> s3://omaxian-iso  (https://download.omaxian.org/releases/<version>/)
-# Round 19 keeps the artifacts at OUTDIR=$TOPDIR/out/0.3 and
-# LOCALREPO=$TOPDIR/build/r19/repo (tools/diag/r19/pipeline.sh). Set both.
+# Round 20 keeps the artifacts at OUTDIR=$TOPDIR/out/0.4.0 and
+# LOCALREPO=$TOPDIR/build/r20/repo (tools/diag/r20/pipeline.sh). Set both.
+# Do not run this until the repo was signed with scripts/sign-repo.sh.
 # Credentials come ONLY from the environment:
 #   R2_ACCESS_KEY_ID  R2_SECRET_ACCESS_KEY  R2_ENDPOINT (https://<account-id>.r2.cloudflarestorage.com)
 # Options: DRY_RUN=1 (default!) prints what would be uploaded; set DRY_RUN=0 to upload.
@@ -27,6 +28,11 @@ else
 	S3=(aws s3 --endpoint-url "$R2_ENDPOINT")
 fi
 DR=(); [ "$DRY_RUN" = 1 ] && DR=(--dryrun) && warn "DRY_RUN=1: nothing will be uploaded"
+# Pre-publish lint (scripts/lint-release.sh) before any upload: always for a real
+# publish, and for a credentialed dry run. The offline plan skips it (no network).
+if [ "$OFFLINE" = 0 ] && [ "${OMAXIAN_SKIP_LINT:-0}" != 1 ]; then
+	bash "$TOPDIR/scripts/lint-release.sh" || die "lint-release failed: nothing uploaded"
+fi
 # r2_plan sync|cp [--dryrun] <src> <s3://dst> [--cache-control X] [--delete]
 r2_plan() {
 	local op=$1; shift; [ "${1:-}" = --dryrun ] && shift
@@ -55,12 +61,14 @@ apt)
 	fi
 	# pool first (immutable, long cache), then indices (short cache) so clients never see dangling indices
 	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/pool"  "s3://$APT_BUCKET/pool"  --cache-control "public, max-age=31536000, immutable"
-	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/dists" "s3://$APT_BUCKET/dists" --cache-control "public, max-age=300" --delete
+	# no --delete: with R2's listing order aws s3 sync --delete also schedules deletes of
+	# dists files it uploads in the same run (Release, binary-amd64/Packages)
+	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/dists" "s3://$APT_BUCKET/dists" --cache-control "public, max-age=300"
 	"${S3[@]}" cp   "${DR[@]}" "$LOCALREPO/omaxian-archive-keyring.pgp" "s3://$APT_BUCKET/omaxian-archive-keyring.pgp" --cache-control "public, max-age=3600"
 	;;
 iso)
 	V=$(echo "$OMAXIAN_VERSION" | tr '~' '-')
-	for f in "$OUTDIR"/omaxian-*-"$V"-*.iso; do
+	for f in "$OUTDIR"/omaxian-"$V"-*.iso; do
 		[ -e "$f" ] || die "no ISOs for $V in $OUTDIR"
 		[ -f "$f.sha256" ] || die "missing sidecar $f.sha256"
 		"${S3[@]}" cp "${DR[@]}" "$f"        "s3://$ISO_BUCKET/releases/$V/$(basename "$f")"

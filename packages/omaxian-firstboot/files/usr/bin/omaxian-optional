@@ -1,13 +1,13 @@
 #!/bin/bash
 # omaxian-optional: add after installation what the installer offers as
-# optional (the "Applications" page) and what the full ISO ships:
+# optional (the "Applications" page), and more:
 #   * optional groups (apt packages and/or Flathub apps):
-#     /usr/share/omaxian/optional-groups.list (+ optional-groups-full.list:
-#     VoxType, pinned upstream .deb + omaxian-voxtype)
+#     /usr/share/omaxian/optional-groups.list (+ optional-groups-extra.list:
+#     VoxType, for systems installed from an ISO older than 0.4.1)
 #   * AppImages of /usr/share/omaxian/appimages.manifest (bundled ones and
 #     the "Extra apps"), copied into ~/AppImages and integrated (Gear Lever)
 # Usage:
-#   omaxian-optional                 interactive: list, then ask what to add
+#   omaxian-optional                 interactive TUI (omaxian-optional-tui)
 #   omaxian-optional list|status     what is available and what is installed
 #   omaxian-optional install ID ...  install groups/AppImages (asks for your
 #                                    password: sudo, or pkexec without a terminal)
@@ -16,7 +16,7 @@
 set -uo pipefail
 FB=${OMAXIAN_FB_ROOT:-}   # path prefix for tests only
 SHARE=$FB/usr/share/omaxian
-GLISTS=("$SHARE/optional-groups.list" "$SHARE/optional-groups-full.list")
+GLISTS=("$SHARE/optional-groups.list" "$SHARE/optional-groups-extra.list")
 MANIFEST=$SHARE/appimages.manifest
 PAYLOAD=$SHARE/payload
 STATE=$FB/var/lib/omaxian
@@ -59,7 +59,7 @@ list() {
 	echo; echo "AppImages (into ~/AppImages, menu entry via Gear Lever):"
 	local glob method source class sha label kind
 	while IFS=$'\t' read -r id glob method source class sha label; do
-		case "${class:-bundled}" in optional) kind="extra app";; base) kind="in both ISOs";; pick) kind="installer pick; full ISO";; *) kind="full ISO";; esac
+		case "${class:-bundled}" in optional) kind="extra app";; base) kind="on the ISO";; pick) kind="installer pick";; *) kind="installed at first boot";; esac
 		printf '  %-18s %-18s %s\n' "$id" "[$(ai_status "$id" "$glob")]" "${label:-$id} ($kind)"
 	done < <(appimages)
 	echo; echo "Install with: omaxian-optional install ID [ID ...]"
@@ -175,14 +175,15 @@ install() {
 }
 
 interactive() {
-	list; echo
-	local ids
-	read -r -p "IDs to install (space separated, Enter to quit): " ids || return 0
-	[ -n "$ids" ] || return 0
-	# shellcheck disable=SC2086
-	install $ids; local rc=$?
-	read -r -p "Press Enter to close." _ || true
-	return $rc
+	# Same install backends (this script's install/list). The menu entry
+	# launches the TUI directly; a terminal `omaxian-optional` does too.
+	local tui
+	tui=$(dirname "$SELF")/omaxian-optional-tui
+	[ -x "$tui" ] || tui=/usr/bin/omaxian-optional-tui
+	if [ -x "$tui" ]; then
+		exec "$tui"
+	fi
+	die "omaxian-optional-tui is not installed"
 }
 
 case "${1:-}" in
