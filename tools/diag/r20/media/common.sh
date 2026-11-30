@@ -184,6 +184,56 @@ c_v040b() {
 		echo APT_UPDATE_VERIFY_FAIL no-aptrepo-on-media
 	fi
 	n=$(ls /usr/share/omaxian/payload/appimages 2>/dev/null | wc -l)
-	ls /usr/share/omaxian/payload/appimages 2>/dev/null | grep -qi 'desktop.*editors' && [ "$n" = 1 ] && echo BASE_PAYLOAD_ONLYOFFICE_ONLY_PASS || echo "BASE_PAYLOAD_ONLYOFFICE_ONLY_FAIL $(ls /usr/share/omaxian/payload/appimages 2>/dev/null | tr '\n' ' ')"
+	# base image only; the full image's payload is checked in c_full
+	if [ ! -d /usr/share/omaxian/payload/openra ]; then ls /usr/share/omaxian/payload/appimages 2>/dev/null | grep -qi 'desktop.*editors' && [ "$n" = 1 ] && echo BASE_PAYLOAD_ONLYOFFICE_ONLY_PASS || echo "BASE_PAYLOAD_ONLYOFFICE_ONLY_FAIL $(ls /usr/share/omaxian/payload/appimages 2>/dev/null | tr '\n' ' ')"; fi
 	[ -x "$H/.local/bin/omaview" ] && echo OMAVIEW_BIN_PASS || echo OMAVIEW_BIN_FAIL
+}
+# devtwo round 20c: full ISO only (payload/openra present): bundled AppImages,
+# system Flatpaks (us.zoom.Zoom may be missing: its CDN is unreachable from the
+# build host, firstboot installs it online), OpenRA content + launch.
+c_full() {
+	local P=/usr/share/omaxian/payload a g f live=0 sel=/var/lib/omaxian/optional-flatpaks.list
+	[ -d $P/openra ] || { echo FULL_SKIP_NOT_FULL_IMAGE; return; }
+	grep -qw 'boot=live' /proc/cmdline && live=1
+	for a in BleachBit-6.0.6-x86_64.AppImage DesktopEditors-x86_64.AppImage elecwhat-1.16.2.AppImage \
+		LocalSend-1.19.0-linux-x86-64.AppImage marktext-linux-0.23.0.AppImage Obsidian-1.15.1.AppImage \
+		OpenRA-Dune-2000-x86_64.AppImage OpenRA-Red-Alert-x86_64.AppImage OpenRA-Tiberian-Dawn-x86_64.AppImage \
+		TaskManagerOG-1.0.0-x86_64.AppImage; do
+		[ -s "$P/appimages/$a" ] && echo "FULL_PAYLOAD_APPIMAGE_PASS $a" || echo "FULL_PAYLOAD_APPIMAGE_FAIL $a"
+	done
+	[ "$(ls $P/appimages | wc -l)" = 10 ] && echo FULL_PAYLOAD_COUNT_PASS || echo "FULL_PAYLOAD_COUNT_FAIL $(ls $P/appimages | tr '\n' ' ')"
+	for f in ch.protonmail.protonmail-bridge com.dec05eba.gpu_screen_recorder io.podman_desktop.PodmanDesktop \
+		org.telegram.desktop com.discordapp.Discord io.github.nozwock.Packet it.mijorus.gearlever; do
+		if flatpak list --system --app --columns=application 2>/dev/null | grep -qx "$f"; then echo "FLATPAK_PASS $f"
+		elif [ $live = 0 ] && [ -f $sel ] && ! grep -qx "$f" $sel && ! grep -qx "$f" /usr/share/omaxian/flatpaks.list; then echo "FLATPAK_NOT_PICKED_PASS $f"
+		else echo "FLATPAK_FAIL $f"; fi
+	done
+	flatpak list --system --app --columns=application 2>/dev/null | grep -qx us.zoom.Zoom && echo FLATPAK_ZOOM_PRESENT || echo FLATPAK_ZOOM_MISSING_EXPECTED
+	for g in cnc d2k ra; do
+		[ -n "$(find $P/openra/Content/$g -type f 2>/dev/null | head -1)" ] && echo "OPENRA_PAYLOAD_CONTENT_PASS $g" || echo "OPENRA_PAYLOAD_CONTENT_FAIL $g"
+	done
+	local AD=$P/appimages
+	if [ $live = 0 ]; then
+		# installed: user firstrun (runs at login, in background) copies AppImages + seeds ~/.config/openra
+		for i in $(seq 60); do [ -e $H/.local/state/omaxian/user-firstrun.done ] && break; sleep 5; done
+		[ -e $H/.local/state/omaxian/user-firstrun.done ] && echo USER_FIRSTRUN_DONE_PASS || { echo USER_FIRSTRUN_DONE_FAIL; tail -5 $H/.local/state/omaxian/user-firstrun.log 2>/dev/null; }
+		for g in cnc d2k ra; do
+			[ -n "$(find $H/.config/openra/Content/$g -type f 2>/dev/null | head -1)" ] && echo "OPENRA_USER_CONTENT_PASS $g" || echo "OPENRA_USER_CONTENT_FAIL $g"
+		done
+		ls $H/AppImages 2>/dev/null | tr '\n' ' '; echo
+		for a in OpenRA-Red-Alert-x86_64.AppImage OpenRA-Tiberian-Dawn-x86_64.AppImage OpenRA-Dune-2000-x86_64.AppImage; do
+			[ -s "$H/AppImages/$a" ] && echo "USER_APPIMAGE_PASS $a" || echo "USER_APPIMAGE_FAIL $a"
+		done
+		AD=$H/AppImages
+	fi
+	# launch each OpenRA mod in the user's X session; still running after 30 s = launched
+	local pid env_d env_x rc
+	pid=$(pgrep -u $U -n -x quickshell || pgrep -u $U -n -f 'qs ' || pgrep -u $U -n i3)
+	env_d=$(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | sed -n 's/^DISPLAY=//p'); env_x=$(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | sed -n 's/^XAUTHORITY=//p')
+	for a in OpenRA-Red-Alert-x86_64.AppImage OpenRA-Tiberian-Dawn-x86_64.AppImage OpenRA-Dune-2000-x86_64.AppImage; do
+		timeout 30 su - $U -c "DISPLAY=${env_d:-:0} XAUTHORITY=${env_x:-$H/.Xauthority} '$AD/$a'" >/tmp/openra-$a.log 2>&1; rc=$?
+		if [ $rc = 124 ] && ! grep -qiE 'fuse|cannot open|exception|error while loading' /tmp/openra-$a.log; then echo "OPENRA_LAUNCH_PASS $a"
+		else echo "OPENRA_LAUNCH_FAIL $a rc=$rc $(tail -3 /tmp/openra-$a.log | tr '\n' ' ')"; fi
+		pkill -u $U -f 'OpenRA' 2>/dev/null; sleep 2
+	done
 }
