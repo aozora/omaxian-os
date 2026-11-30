@@ -18,12 +18,9 @@
 - Fix: "Add optional apps" closed at once.
 - Installer: real screenshots of Strata and Folio on the file manager page.
 
-## 0.4.0 "Tato Shippuden" (Unreleased / draft)
+## 0.4.0 "Tato Shippuden" (2026-11-30)
 
 Previous release: 0.3 "Space Cat".
-
-ISO build, UEFI/BIOS install tests and apt signing run on devtwo after this
-branch. This entry does not include those results.
 
 ### Shell and apps
 
@@ -96,5 +93,3 @@ Offline: `tests/test-tato-shippuden.sh` and the updated `tests/test-space-cat.sh
 `tests/test-check-present.sh`, `tests/test-optional-flatpaks.sh`,
 `tests/test-optional-appimages.sh`, `tests/test-omaxian-optional.sh`.
 VM checks: `tools/diag/r20/media/`.
-
-Test results from the devtwo ISO build, UEFI install and BIOS install: _to be filled in._

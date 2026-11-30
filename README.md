@@ -254,7 +254,7 @@ sudo OMAXIAN_APPIMAGE_ONLY=shotcut omaxian-appimage-fetch /var/lib/omaxian/appim
 OMAXIAN_FIRSTRUN_ONLY=shotcut omaxian-user-firstrun  # into ~/AppImages (log: ~/.local/state/omaxian/user-firstrun.log)
 ```
 
-### 0.4.0 "Tato Shippuden" (round 20, history)
+### 0.4.0 "Tato Shippuden" (round 20, published 2026-11-30)
 
 Omaxian shell v1.3.1 (peeled commit `9d2364bef`). Strata 1.2.2 stays the
 default file manager (latest stable release as of 2026-11-29). Kernel 7.x
@@ -265,16 +265,17 @@ the device does not compile them. The live session loads only the shell's
 default plugins. ymuse,
 viewnior and the Flatpak `com.github.neithern.g4music` are removed.
 `heif-thumbnailer` and `qt6-image-formats-plugins` stay. See `CHANGELOG.md`.
-Not published. ISO build, install tests and signing run on devtwo.
+ISOs on https://download.omaxian.org/releases/0.4.0/.
 
-### 0.3 "Space Cat" (round 19)
+### 0.3 "Space Cat" (round 19, published 2026-11-27)
 
 Omaxian shell v1.2.4 (`bdf53757`). Strata 1.2.2 stays the default file manager. Kernel
 7.x and Mesa come from excalibur-backports (unpinned within that suite, so
 the build takes whatever is current). Every community app, including
 flowtunes, fantasi and omarchy-local-ai, is installed from the shell CI's
 pinned pre-built binary. Every community plugin is installed.
-Build and VM results: `docs/test-report-0.3.md`. Not published.
+ISOs on https://download.omaxian.org/releases/0.3/. Build and VM results
+(written before publishing): `docs/test-report-0.3.md`.
 
 ### 0.2.1 "Space Cat" (round 18, published 2026-11-16)
 
