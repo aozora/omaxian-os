@@ -6,6 +6,7 @@
 #   omaxian-optional-tui                 interactive
 #   omaxian-optional-tui --self-check    no curses; print theme + a filter
 import os
+import subprocess
 import sys
 
 FALLBACK = {
@@ -221,7 +222,7 @@ def run_tui():
     cursor = 0
 
     def paint(stdscr):
-        nonlocal cursor
+        nonlocal cursor, query
         curses.curs_set(0)
         if curses.has_colors():
             curses.start_color()
@@ -251,7 +252,7 @@ def run_tui():
                 cursor = max(0, len(shown) - 1)
             head = " Add optional apps "
             stdscr.addnstr(0, 0, head.ljust(w), w, title)
-            hint = " filter: %s    space select  enter install  q quit " % (query or "(type to search)")
+            hint = " filter: %s    space select  enter install  esc quit " % (query or "(type to search)")
             stdscr.addnstr(1, 0, hint.ljust(w), w, accent)
             top = 2
             view = max(1, h - top - 1)
@@ -267,14 +268,16 @@ def run_tui():
                 stdscr.addnstr(row, 0, line.ljust(w), w, attr)
             foot = " %d selected " % len(selected)
             if h > 2:
-                stdscr.addnstr(h - 1, 0, foot.ljust(w), w, muted)
+                # writing the bottom-right cell raises curses.error
+                stdscr.addnstr(h - 1, 0, foot.ljust(w - 1), w - 1, muted)
             stdscr.refresh()
             ch = stdscr.getch()
-            if ch in (ord("q"), 27):
-                return
-            if ch in (curses.KEY_UP, ord("k")):
+            # letters go to the search; q quits only while it is empty
+            if ch == 27 or (ch == ord("q") and not query):
+                return []
+            if ch == curses.KEY_UP:
                 cursor = max(0, cursor - 1)
-            elif ch in (curses.KEY_DOWN, ord("j")):
+            elif ch == curses.KEY_DOWN:
                 cursor = min(max(0, len(shown) - 1), cursor + 1)
             elif ch in (curses.KEY_BACKSPACE, 127, 8):
                 query = query[:-1]
@@ -288,15 +291,24 @@ def run_tui():
             elif ch in (10, 13, curses.KEY_ENTER):
                 if not selected:
                     continue
-                curses.endwin()
-                ids = [it["id"] for it in items if it["id"] in selected]
-                cmd = os.environ.get("OMAXIAN_OPTIONAL_BIN") or "omaxian-optional"
-                os.execvp(cmd, [cmd, "install"] + ids)
+                return [it["id"] for it in items if it["id"] in selected]
             elif 32 <= ch <= 126 and ch != ord(" "):
                 query += chr(ch)
                 cursor = 0
 
-    curses.wrapper(paint)
+    os.environ.setdefault("ESCDELAY", "25")
+    return curses.wrapper(paint)
+
+
+def install(ids):
+    cmd = os.environ.get("OMAXIAN_OPTIONAL_BIN") or "omaxian-optional"
+    rc = subprocess.call([cmd, "install"] + ids)
+    # The menu opens a terminal just for this: keep the result on screen.
+    try:
+        input("\nPress Enter to close.")
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return rc
 
 
 def main(argv):
@@ -308,8 +320,8 @@ def main(argv):
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         print("omaxian-optional-tui: need a terminal (or --self-check)", file=sys.stderr)
         return 1
-    run_tui()
-    return 0
+    ids = run_tui()
+    return install(ids) if ids else 0
 
 
 if __name__ == "__main__":

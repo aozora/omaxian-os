@@ -1,3 +1,13 @@
+omaxian-firstboot (0.4.1) excalibur; urgency=medium
+
+  * Fix: "Add optional apps" closed its terminal at once
+    (omaxian-optional-tui crashed on the first screen). The footer no longer
+    raises on the last screen cell, j, k and q can be typed in the search
+    (arrows move, Esc quits), and the window stays open after an install
+    until Enter is pressed.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:00:00 +0100
+
 omaxian-firstboot (0.4.0) excalibur; urgency=medium
 
   * Menu entry "Add optional apps" launches omaxian-optional-tui: a

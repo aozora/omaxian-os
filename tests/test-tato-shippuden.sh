@@ -118,6 +118,48 @@ grep -q 'THEME background=#112233 foreground=#eeeecc accent=#44aa77 source=file'
   && grep -q 'FILTER cursor -> cursor' "$T/tui.out" \
   && ok "TUI self-check: theme colors and filter" || { bad "tui"; cat "$T/tui.out"; }
 
+# the real curses screen, in a pty: draw, search, select, install, wait, quit
+printf '#!/bin/sh\necho "STUB $*"\n' > "$T/optional-stub"; chmod +x "$T/optional-stub"
+OMAXIAN_THEME_COLORS=$T/colors.toml OMAXIAN_SHARE=$T/share OMAXIAN_OPTIONAL_BIN=$T/optional-stub TERM=xterm-256color \
+  python3 - packages/omaxian-firstboot/files/usr/bin/omaxian-optional-tui <<'PY' && ok "TUI in a terminal: search, select, install, quit" || bad "tui in a terminal"
+import fcntl, os, pty, select, signal, struct, sys, termios, time
+def run(steps, rows=24, cols=80):
+    pid, fd = pty.fork()
+    if pid == 0:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        os.execv(sys.executable, [sys.executable, sys.argv[1]])
+    out = b""
+    def wait(text):
+        nonlocal out
+        end = time.time() + 10
+        while text not in out:
+            assert time.time() < end, (text, out[-1500:])
+            if select.select([fd], [], [], 0.1)[0]:
+                out += os.read(fd, 65536)
+        out = out.split(text, 1)[1]
+    try:
+        for expect, keys in steps:
+            wait(expect); os.write(fd, keys)
+        end = time.time() + 10
+        while True:
+            done, status = os.waitpid(pid, os.WNOHANG)
+            if done: return os.waitstatus_to_exitcode(status)
+            assert time.time() < end, "did not exit"
+            if select.select([fd], [], [], 0.1)[0]:
+                try: os.read(fd, 65536)
+                except OSError: pass
+    except BaseException:
+        os.kill(pid, signal.SIGKILL); raise
+# q quits while the search is empty
+assert run([(b"selected", b"q")]) == 0
+# j, k and q reach the search (curses repaints only the changed cells, so
+# look for the last typed letter followed by the rest of the hint); Esc quits
+assert run([(b"selected", b"jkq"), (b"q    space select", b"\x1b")]) == 0
+# select the filtered row, install it, the result stays until Enter
+assert run([(b"selected", b"cursor"), (b"r    space select", b" "), (b"*", b"\r"),
+            (b"STUB install cursor", b""), (b"Press Enter to close.", b"\r")]) == 0
+PY
+
 # shell pin checks against a fixture
 FIX=$T/shell
 mkdir -p "$FIX/community-plugins/mirecad.omakeepick"
