@@ -1,3 +1,11 @@
+omaxian-strata (1.2.2-2) excalibur; urgency=medium
+
+  * Rebuild for Omaxian OS 0.4.0. The 0.3 archive already has the -1
+    revision with different bytes, and pool files are immutable, so the
+    revision is bumped instead of overwriting it. No content changes.
+
+ -- Omaxian OS <dev@omaxian.org>  Mon, 30 Nov 2026 12:22:42 +0100
+
 omaxian-strata (1.2.2-1) excalibur; urgency=medium
 
   * New upstream stable v1.2.2 (latest non-nightly tag). Signed manifest

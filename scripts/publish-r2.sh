@@ -56,7 +56,9 @@ apt)
 	fi
 	# pool first (immutable, long cache), then indices (short cache) so clients never see dangling indices
 	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/pool"  "s3://$APT_BUCKET/pool"  --cache-control "public, max-age=31536000, immutable"
-	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/dists" "s3://$APT_BUCKET/dists" --cache-control "public, max-age=300" --delete
+	# no --delete: with R2's listing order aws s3 sync --delete also schedules deletes of
+	# dists files it uploads in the same run (Release, binary-amd64/Packages)
+	"${S3[@]}" sync "${DR[@]}" "$LOCALREPO/dists" "s3://$APT_BUCKET/dists" --cache-control "public, max-age=300"
 	"${S3[@]}" cp   "${DR[@]}" "$LOCALREPO/omaxian-archive-keyring.pgp" "s3://$APT_BUCKET/omaxian-archive-keyring.pgp" --cache-control "public, max-age=3600"
 	;;
 iso)

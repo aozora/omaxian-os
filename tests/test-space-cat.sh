@@ -31,8 +31,8 @@ FM=$S/usr/bin/omaxian-default-file-manager
   fi ) && ok "shell pin is either pending-tag or a 40-hex v1.3.1 commit" || bad "shell pin status"
 [ "$(dpkg-parsechangelog -l packages/omaxian-session/debian/changelog -S Version)" = 1.3.1-1 ] \
 	&& ok "omaxian-session changelog 1.3.1-1" || bad "session version"
-[ "$(dpkg-parsechangelog -l packages/omaxian-strata/debian/changelog -S Version)" = 1.2.2-1 ] \
-	&& ok "omaxian-strata changelog 1.2.2-1" || bad "strata version"
+[ "$(dpkg-parsechangelog -l packages/omaxian-strata/debian/changelog -S Version)" = 1.2.2-2 ] \
+	&& ok "omaxian-strata changelog 1.2.2-2" || bad "strata version"
 grep -q 'tato-shippuden' tools/diag/installvm.sh tools/diag/liveboot.sh && ! grep -q 'space-cat' tools/diag/installvm.sh tools/diag/liveboot.sh \
 	&& ok "diag scripts use the 0.4.0 ISO names" || bad "diag ISO names"
 
