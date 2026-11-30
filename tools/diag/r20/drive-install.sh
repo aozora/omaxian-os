@@ -10,7 +10,7 @@ shot() { bash tools/diag/r20/shot.sh $V "$1"; }
 ser() { $SUDO cat $D/$V.serial.log | tr -d '\r'; }
 Q sendkey meta_l-ret; z 5
 Q type 'sudo mount /dev/sr1 /mnt; sudo bash /mnt/live.sh install\n'
-for i in $(seq $(( 60 * ${SLOW:-1} ))); do ser | grep -q R20_LIVE_DONE && break; z 5; done
+for i in $(seq $(( 180 * ${SLOW:-1} ))); do ser | grep -q R20_LIVE_DONE && break; z 5; done
 ser | grep -q R20_LIVE_DONE || { echo LIVE_TIMEOUT; exit 1; }
 echo LIVE_DONE; z 15; shot relaunched
 for i in 1 2 3 4; do Q sendkey alt-n; z 3; done; shot users

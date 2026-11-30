@@ -14,5 +14,5 @@ Q type 'Omx-test-2026\n'; z 60; shot desktop
 Q sendkey meta_l-shift-f; z 8; shot superShiftF
 Q sendkey meta_l-ret; z 5
 Q type 'sudo mount /dev/sr0 /mnt; sudo bash /mnt/check.sh\n'; z 4; Q type 'Omx-test-2026\n'
-for i in $(seq $(( 60 * ${SLOW:-1} ))); do ser | grep -q R20_INSTALLED_DONE && break; z 5; done
+for i in $(seq $(( 180 * ${SLOW:-1} ))); do ser | grep -q R20_INSTALLED_DONE && break; z 5; done
 ser | grep -q R20_INSTALLED_DONE && echo CHECK_DONE || echo CHECK_TIMEOUT; shot check
