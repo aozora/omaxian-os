@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1 "Tato Shippuden" (Unreleased)
+## 0.4.1 "Tato Shippuden" (2026-11-30)
 
 - Omaxian shell **v1.3.2** (commit `d46ae5293cfd3437f38ef3320bb21b6290048254`):
   app grid under Menu > Apps, Chezmoi Hound plugin, Folio 0.7.6 and meeting
