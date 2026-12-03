@@ -7,7 +7,7 @@
 set -euo pipefail
 SRC=$1; OUT=$2
 HERE="$(cd "$(dirname "$0")" && pwd)"
-LOGOS="$SRC/omaxian-logos"; WALL="$SRC/omaxian-wallpapers"
+LOGO="$SRC/logo.svg"; WORDMARK="$SRC/wordmark.svg"; WALL="$SRC/omaxian-wallpapers"
 need() { command -v "$1" >/dev/null || { echo "missing build tool: $1" >&2; exit 1; }; }
 need rsvg-convert; need grub-mkfont; need python3
 PLY="$OUT/usr/share/plymouth/themes/omaxian"
@@ -17,13 +17,20 @@ CAL="$OUT/usr/share/calamares/branding/omaxian"
 BR="$OUT/usr/share/omaxian/branding"
 mkdir -p "$PLY" "$GRUBT" "$BG" "$CAL" "$BR"
 
-# logos
-rsvg-convert -w 256 "$LOGOS/logo-2-ox-monogram.svg" -o "$BR/omaxian-logo-256.png"
-rsvg-convert -w 128 "$LOGOS/logo-2-ox-monogram.svg" -o "$BR/omaxian-logo-128.png"
-rsvg-convert -w 64  "$LOGOS/logo-2-ox-monogram.svg" -o "$BR/omaxian-logo-64.png"
-rsvg-convert -w 640 "$LOGOS/logo-3-wordmark-x.svg"  -o "$BR/omaxian-wordmark.png"
-cp "$LOGOS/logo-2-ox-monogram.svg" "$BR/omaxian-logo.svg"
-cp "$LOGOS/logo-5-app-tile.svg" "$BR/omaxian-tile.svg"
+# logo and wordmark: the two official files at the root of the Omaxian repo.
+# A shell older than v1.3.3 has no wordmark.svg (and its logo.svg is the wordmark).
+for f in "$LOGO" "$WORDMARK"; do
+	[ -f "$f" ] || { echo "missing artwork: $f (needs Omaxian shell v1.3.3 or newer)" >&2; exit 1; }
+done
+for s in 256 128 64; do
+	rsvg-convert -w "$s" "$LOGO" -o "$BR/omaxian-logo-$s.png"
+done
+# rendered at the sizes they are shown at, so nothing is scaled at boot
+rsvg-convert -w 480 "$WORDMARK" -o "$BR/omaxian-wordmark.png"
+rsvg-convert -w 360 "$WORDMARK" -o "$PLY/wordmark.png"
+rsvg-convert -w 280 "$WORDMARK" -o "$BR/omaxian-wordmark-small.png"
+cp "$LOGO" "$BR/omaxian-logo.svg"
+cp "$WORDMARK" "$BR/omaxian-wordmark.svg"
 
 # wallpapers (text-free variants for the desktop, branded for greeter/grub)
 for res in 1920x1080 2560x1440 3840x2160; do

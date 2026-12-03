@@ -1,7 +1,7 @@
 # Omaxian OS
 
-**Release 0.4.1 "Tato Shippuden"** (os-release `VERSION="0.4.1 (Tato Shippuden)"`,
-`VERSION_ID=0.4.1`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.0;
+**Release 0.4.2 "Tato Shippuden"** (os-release `VERSION="0.4.2 (Tato Shippuden)"`,
+`VERSION_ID=0.4.2`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.1;
 the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`,
 apt keeps using its own sources).
 
@@ -10,7 +10,7 @@ A Devuan 6 "Excalibur" based live/installable distribution with the
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
-One image is made, `omaxian-0.4.1-tato-shippuden-amd64.iso`: desktop, core apps and
+One image is made, `omaxian-0.4.2-tato-shippuden-amd64.iso`: desktop, core apps and
 VoxType voice dictation (the speech model is downloaded on first use, docs/voxtype.md).
 The optional app groups (Chromium, Thunderbird, Graphics, Internet applications
 Telegram / Discord, Packet, Gear Lever, Containers, Virtualization, AppImages
@@ -33,7 +33,9 @@ path-excludes, live only); installed systems get the normal dpkg policy back,
 Both boot BIOS and UEFI (hybrid grub-mkrescue image, GRUB theme), run a live
 session (live-boot + live-config-sysvinit, user `omaxian`) and install with
 Calamares (branding `omaxian`), which removes the live packages and installs
-grub-pc or grub-efi-amd64 to match the firmware.
+grub-pc or grub-efi-amd64 to match the firmware. "Erase disk", "Replace a
+partition" and "Install alongside" make a separate, unencrypted 1 GiB `/boot`, so an encrypted system asks
+for the disk password once, on the Omaxian boot screen, and uses LUKS2 (since 0.4.2).
 
 ### Apps and defaults (0.3)
 

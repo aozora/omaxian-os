@@ -25,8 +25,10 @@ Paths below are relative to `build/src/omaxian/`.
 
 | Source file | Used for |
 |---|---|
-| `omaxian-logos/logo-2-ox-monogram.svg` | GRUB logo (128 px wide), Plymouth logo (256 px wide) |
-| `omaxian-logos/logo-3-wordmark-x.svg` | Plymouth wordmark (rendered 640 px wide, shown at half size) |
+| `logo.svg` | GRUB logo (128 px wide), Plymouth logo (256 px wide) |
+| `wordmark.svg` | Plymouth wordmark (360 px wide), installer artwork |
+
+Both exist in this form since shell v1.3.3; the build stops on an older shell.
 | `omaxian-wallpapers/1920x1080/wallpaper-v1-nebula-ridge-1920x1080.png` | GRUB background |
 | `omaxian/.local/share/fonts/JetBrains-Mono-Nerd-Font-Complete.ttf` | GRUB fonts; DejaVu Sans if this file is missing |
 
@@ -39,7 +41,7 @@ All under [packages/omaxian-branding/](../packages/omaxian-branding/).
 | [tools/gen-assets.sh](../packages/omaxian-branding/tools/gen-assets.sh) | Renders the SVG logos, picks the wallpaper, builds the GRUB fonts, copies the theme files |
 | [tools/gen-images.py](../packages/omaxian-branding/tools/gen-images.py) | Makes the derived images listed below |
 | [files-static/grub-theme.txt](../packages/omaxian-branding/files-static/grub-theme.txt) | GRUB layout: logo, title, boot menu, countdown |
-| [files-static/omaxian.script](../packages/omaxian-branding/files-static/omaxian.script) | Plymouth layout and behaviour: background gradient, logo pulse, progress bar, password prompt, messages |
+| [files-static/omaxian.script](../packages/omaxian-branding/files-static/omaxian.script) | Plymouth layout and behaviour: background gradient, logo pulse, progress bar, disk password screen, messages |
 | [files-static/omaxian.plymouth](../packages/omaxian-branding/files-static/omaxian.plymouth) | Plymouth theme descriptor |
 | [files/etc/default/grub.d/omaxian-theme.cfg](../packages/omaxian-branding/files/etc/default/grub.d/omaxian-theme.cfg) | Selects the theme and background on installed systems |
 
@@ -54,7 +56,7 @@ wallpaper shows up there too.
 | File | Made from |
 |---|---|
 | `background.png` | Wallpaper resized to 1920x1080, brightness 45% |
-| `logo.png` | Monogram, 128 px |
+| `logo.png` | Logo, 128 px |
 | `select_*.png` | Solid teal tiles for the menu selection box, drawn in code |
 | `omaxian-16.pf2`, `omaxian-24.pf2` | Converted with `grub-mkfont` |
 | `theme.txt` | Copy of `grub-theme.txt` |
@@ -63,10 +65,10 @@ wallpaper shows up there too.
 
 | File | Made from |
 |---|---|
-| `logo.png` | Monogram, 256 px |
-| `wordmark.png` | Wordmark, 640 px |
+| `logo.png` | Logo, 256 px |
+| `wordmark.png` | Wordmark, 360 px wide |
 | `progress-bg.png`, `progress-fg.png` | 320x4 bars, drawn in code |
-| `entry.png`, `bullet.png` | Password box and its dots, drawn in code |
+| `entry.png`, `lock.png`, `bullet.png` | Password box, its padlock and dots, drawn in code |
 | `omaxian.plymouth`, `omaxian.script` | Copies from `files-static/` |
 
 The `@VERSION@` and `@CODENAME@` placeholders in `omaxian.script` and

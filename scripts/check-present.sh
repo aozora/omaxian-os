@@ -185,7 +185,7 @@ for a in $APPS; do
 		"desktop entry for $a"
 done
 
-# --- 0.4.1 "Tato Shippuden"
+# --- 0.4.2 "Tato Shippuden"
 want_file /etc/NetworkManager/conf.d/wifi-powersave-off.conf
 if [ -f "$R/etc/NetworkManager/conf.d/wifi-powersave-off.conf" ]; then
 	printf '%s\n' '[connection]' 'wifi.powersave = 2' \
@@ -196,11 +196,11 @@ want_file /etc/elogind/logind.conf.d/omaxian.conf
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^\[Login\]$' "elogind [Login]"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^IdleAction=ignore$' "elogind IdleAction"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^HandleLidSwitchExternalPower=ignore$' "elogind lid switch"
-want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.1"' "os-release VERSION_ID 0.4.1"
+want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.2"' "os-release VERSION_ID 0.4.2"
 want_grep /usr/lib/os-release 'VERSION_CODENAME=tato-shippuden' "os-release codename"
 want_grep /usr/lib/os-release 'Tato Shippuden' "os-release codename spelling"
 want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.2"' "omaxian-release shell v1.3.2"
-want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.1"' "omaxian-release VERSION_ID"
+want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.2"' "omaxian-release VERSION_ID"
 want_exec /usr/bin/omaxian-optional-tui
 want_grep /usr/share/applications/omaxian-optional.desktop '^Exec=omaxian-optional-tui$' "Add optional apps launches the TUI"
 want_file /usr/share/omaxian/flatpaks.list

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 "Tato Shippuden" (unreleased)
+
+- New wordmark on the boot screen and in the installer; the boot screen is
+  centred again. Logo and wordmark come from `logo.svg` and `wordmark.svg` of the
+  shell repo, so the build needs shell **v1.3.3** or newer.
+- New disk password screen at boot.
+- Installer: "Erase disk", "Replace a partition" and "Install alongside" create a separate 1 GiB
+  `/boot` that is never encrypted. An encrypted install asks for the password
+  once, on that screen, instead of first in GRUB. Kernel and initramfs are
+  therefore not encrypted. The encrypted root is LUKS2 (Argon2id) instead of
+  LUKS1. Systems already installed keep their partitions.
+
 ## 0.4.1 "Tato Shippuden" (2026-11-30)
 
 - Omaxian shell **v1.3.2** (commit `d46ae5293cfd3437f38ef3320bb21b6290048254`):

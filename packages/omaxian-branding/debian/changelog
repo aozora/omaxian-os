@@ -1,3 +1,15 @@
+omaxian-branding (0.4.2) excalibur; urgency=medium
+
+  * Artwork comes from logo.svg and the new wordmark.svg at the root of the
+    Omaxian repo (shell v1.3.3 or newer). The unused app tile is dropped.
+  * Plymouth: the new wordmark is centred; images are placed on whole pixels
+    and no longer scaled at boot.
+  * Plymouth: new disk password screen (title, padlock, bullets limited to the
+    entry, device prompt below); the progress bar is hidden while it asks.
+  * GRUB theme, Plymouth and Calamares branding strings say 0.4.2.
+
+ -- Omaxian OS <dev@omaxian.org>  Tue, 01 Dec 2026 12:00:00 +0100
+
 omaxian-branding (0.4.1) excalibur; urgency=medium
 
   * GRUB theme, Plymouth and Calamares branding strings say 0.4.1.

@@ -14,12 +14,12 @@ FM=$S/usr/bin/omaxian-default-file-manager
 
 # 1 version / codename
 ( . config/build.conf
-  [ "$OMAXIAN_VERSION" = 0.4.1 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] ) \
-	&& ok "build.conf: 0.4.1 \"Tato Shippuden\" (tato-shippuden)" || bad "build.conf version/codename"
+  [ "$OMAXIAN_VERSION" = 0.4.2 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] ) \
+	&& ok "build.conf: 0.4.2 \"Tato Shippuden\" (tato-shippuden)" || bad "build.conf version/codename"
 ( . config/build.conf
 	v=$(echo "OMAXIAN_${OMAXIAN_VERSION}_${OMAXIAN_CODENAME_TAG}" | tr 'a-z.-' 'A-Z__' | cut -c1-32)
-	[ "$v" = OMAXIAN_0_4_1_TATO ] ) && grep -q '${OMAXIAN_CODENAME_TAG}"' scripts/build-iso.sh \
-	&& ok "ISO volume id OMAXIAN_0_4_1_TATO" || bad "volid"
+	[ "$v" = OMAXIAN_0_4_2_TATO ] ) && grep -q '${OMAXIAN_CODENAME_TAG}"' scripts/build-iso.sh \
+	&& ok "ISO volume id OMAXIAN_0_4_2_TATO" || bad "volid"
 ( . config/build.conf; [ "$OMAXIAN_SHELL_REF" = v1.3.2 ] ) \
 	&& ok "Omaxian shell ref v1.3.2" || bad "shell ref"
 ( . config/build.conf
@@ -33,7 +33,7 @@ FM=$S/usr/bin/omaxian-default-file-manager
 [ "$(dpkg-parsechangelog -l packages/omaxian-strata/debian/changelog -S Version)" = 1.2.2-2 ] \
 	&& ok "omaxian-strata changelog 1.2.2-2" || bad "strata version"
 grep -q 'tato-shippuden' tools/diag/installvm.sh tools/diag/liveboot.sh && ! grep -q 'space-cat' tools/diag/installvm.sh tools/diag/liveboot.sh \
-	&& ok "diag scripts use the 0.4.1 ISO names" || bad "diag ISO names"
+	&& ok "diag scripts use the 0.4.2 ISO names" || bad "diag ISO names"
 
 # 2 no XFCE desktop / Thunar; the shell's XFCE deps stay
 L=$(grep -hvE '^\s*(#|$)' config/package-lists/*.list | sed 's/#.*//' | tr -s ' \t' '\n' | sed '/^$/d')

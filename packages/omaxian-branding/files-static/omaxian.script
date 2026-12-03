@@ -3,23 +3,25 @@ Window.SetBackgroundTopColor(0.043, 0.059, 0.078);
 Window.SetBackgroundBottomColor(0.020, 0.031, 0.043);
 
 sw = Window.GetWidth(); sh = Window.GetHeight();
+cx = Window.GetX() + sw / 2; cy = Window.GetY() + sh / 2;
+// left edge that centres an image of width w
+fun centred(w) { return Math.Int(cx - w / 2); }
+
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
-logo.sprite.SetPosition(sw / 2 - logo.image.GetWidth() / 2, sh / 2 - logo.image.GetHeight() / 2 - 60, 10);
+logo.sprite.SetPosition(centred(logo.image.GetWidth()), cy - 198, 10);
 
 wm.image = Image("wordmark.png");
-wm.scaled = wm.image.Scale(wm.image.GetWidth() / 2, wm.image.GetHeight() / 2);
-wm.sprite = Sprite(wm.scaled);
-wm.sprite.SetPosition(sw / 2 - wm.scaled.GetWidth() / 2, sh / 2 + 90, 10);
+wm.sprite = Sprite(wm.image);
+wm.sprite.SetPosition(centred(wm.image.GetWidth()), cy + 50, 10);
 
 ver.image = Image.Text("@VERSION@ - @CODENAME@", 0.62, 0.70, 0.69);
 ver.sprite = Sprite(ver.image);
-// below the wordmark (its tagline ends at about sh/2 + 176)
-ver.sprite.SetPosition(sw / 2 - ver.image.GetWidth() / 2, sh / 2 + 186, 10);
+ver.sprite.SetPosition(centred(ver.image.GetWidth()), cy + 172, 10);
 
 bar.bg = Image("progress-bg.png");
 bar.fg = Image("progress-fg.png");
-bar.x = sw / 2 - bar.bg.GetWidth() / 2; bar.y = sh / 2 + 218;
+bar.x = centred(bar.bg.GetWidth()); bar.y = cy + 206;
 bar.bgs = Sprite(bar.bg); bar.bgs.SetPosition(bar.x, bar.y, 10);
 bar.fgs = Sprite(); bar.fgs.SetPosition(bar.x, bar.y, 11);
 
@@ -38,24 +40,51 @@ fun refresh_cb() {
 }
 Plymouth.SetRefreshFunction(refresh_cb);
 
-// password prompt (cryptsetup)
+// disk password screen (cryptsetup): the version line and progress bar make
+// way for a title, the entry with its padlock, and cryptsetup's own prompt,
+// which names the device being unlocked
 entry.image = Image("entry.png");
+lock.image = Image("lock.png");
 bullet.image = Image("bullet.png");
-prompt.sprite = Sprite(); entry.sprite = Sprite(); bullets = [];
+entry.x = centred(entry.image.GetWidth()); entry.y = cy + 200;
+title.image = Image.Text("Enter your disk password", 0.92, 1, 0.98);
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(centred(title.image.GetWidth()), cy + 172, 20);
+entry.sprite = Sprite(entry.image);
+entry.sprite.SetPosition(entry.x, entry.y, 20);
+lock.sprite = Sprite(lock.image);
+lock.sprite.SetPosition(entry.x + 14, entry.y + 9, 21);
+detail.sprite = Sprite();
+bullets = [];
+// bullets that fit between the padlock and the right edge of the entry
+bullet.max = 19;
+
+fun show_password(visible) {
+	title.sprite.SetOpacity(visible);
+	entry.sprite.SetOpacity(visible);
+	lock.sprite.SetOpacity(visible);
+	detail.sprite.SetOpacity(visible);
+	ver.sprite.SetOpacity(!visible);
+	bar.bgs.SetOpacity(!visible);
+	bar.fgs.SetOpacity(!visible);
+}
+show_password(0);
+
 fun password_cb(prompt_text, count) {
-	prompt.sprite.SetImage(Image.Text(prompt_text, 0.92, 1, 0.98));
-	prompt.sprite.SetPosition(sw / 2 - prompt.sprite.GetImage().GetWidth() / 2, sh / 2 + 230, 20);
-	entry.sprite.SetImage(entry.image);
-	entry.sprite.SetPosition(sw / 2 - entry.image.GetWidth() / 2, sh / 2 + 260, 20);
-	for (i = 0; bullets[i] || i < count; i++) {
-		if (!bullets[i]) bullets[i] = Sprite(bullet.image);
-		bullets[i].SetPosition(sw / 2 - entry.image.GetWidth() / 2 + 14 + i * 16, sh / 2 + 275, 21);
+	show_password(1);
+	detail.sprite.SetImage(Image.Text(prompt_text, 0.62, 0.70, 0.69));
+	detail.sprite.SetPosition(centred(detail.sprite.GetImage().GetWidth()), entry.y + 52, 20);
+	for (i = 0; bullets[i] || (i < count && i < bullet.max); i++) {
+		if (!bullets[i]) {
+			bullets[i] = Sprite(bullet.image);
+			bullets[i].SetPosition(entry.x + 44 + i * 16, entry.y + 15, 21);
+		}
 		bullets[i].SetOpacity(i < count);
 	}
 }
 Plymouth.SetDisplayPasswordFunction(password_cb);
 fun normal_cb() {
-	prompt.sprite.SetOpacity(0); entry.sprite.SetOpacity(0);
+	show_password(0);
 	for (i = 0; bullets[i]; i++) bullets[i].SetOpacity(0);
 }
 Plymouth.SetDisplayNormalFunction(normal_cb);
@@ -63,6 +92,6 @@ Plymouth.SetDisplayNormalFunction(normal_cb);
 msg.sprite = Sprite();
 fun message_cb(text) {
 	msg.sprite.SetImage(Image.Text(text, 0.62, 0.70, 0.69));
-	msg.sprite.SetPosition(sw / 2 - msg.sprite.GetImage().GetWidth() / 2, sh - 60, 20);
+	msg.sprite.SetPosition(centred(msg.sprite.GetImage().GetWidth()), Window.GetY() + sh - 32, 20);
 }
 Plymouth.SetMessageFunction(message_cb);

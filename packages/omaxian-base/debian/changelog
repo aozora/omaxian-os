@@ -1,3 +1,10 @@
+omaxian-base (0.4.2) excalibur; urgency=medium
+
+  * Omaxian OS 0.4.2 "Tato Shippuden": os-release / omaxian-release say
+    VERSION_ID=0.4.2.
+
+ -- Omaxian OS <dev@omaxian.org>  Tue, 01 Dec 2026 12:00:00 +0100
+
 omaxian-base (0.4.1) excalibur; urgency=medium
 
   * Omaxian OS 0.4.1 "Tato Shippuden": os-release / omaxian-release say

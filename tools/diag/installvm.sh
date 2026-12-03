@@ -1,7 +1,7 @@
 #!/bin/bash
 # installvm.sh <vm> live|disk : UEFI install VM, 40G virtio disk, no network
 cd /workspace/omaxian-os; VM=$1; M=build/qemu-$VM.mon; rm -f $M
-ISO=out/omaxian-0.4.1-tato-shippuden-amd64.iso
+ISO=out/omaxian-0.4.2-tato-shippuden-amd64.iso
 [ -e build/$VM.qcow2 ] || qemu-img create -f qcow2 build/$VM.qcow2 40G >/dev/null
 [ "$2" = disk ] && rm -f build/vars-$VM.fd; [ -e build/vars-$VM.fd ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd build/vars-$VM.fd
 B=(-cdrom $ISO -boot d); [ "$2" = disk ] && B=()

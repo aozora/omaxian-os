@@ -1,5 +1,5 @@
 #!/bin/bash
-# Omaxian OS 0.4.1 "Tato Shippuden": offline checks for the release delta.
+# Omaxian OS 0.4.x "Tato Shippuden": offline checks for the release delta.
 # Hermetic aside from a tiny local reprepro (no ISO, no signing key, no network
 # except nothing: the apt fixture is file://).
 set -u
@@ -11,9 +11,24 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
 # versions and codename already covered in test-space-cat.sh; re-state the pin.
 ( . config/build.conf
-  [ "$OMAXIAN_VERSION" = 0.4.1 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
+  [ "$OMAXIAN_VERSION" = 0.4.2 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
     && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.2 ] ) \
-  && ok "0.4.1 Tato Shippuden, shell v1.3.2" || bad "version/shell"
+  && ok "0.4.2 Tato Shippuden, shell v1.3.2" || bad "version/shell"
+
+# artwork: the two files at the root of the shell repo, nothing from omaxian-logos
+G=packages/omaxian-branding/tools/gen-assets.sh
+grep -qF 'LOGO="$SRC/logo.svg"; WORDMARK="$SRC/wordmark.svg"' "$G" && ! grep -q 'omaxian-logos' "$G" \
+  && ok "branding uses logo.svg and wordmark.svg" || bad "branding artwork sources"
+
+# separate unencrypted /boot: one disk password prompt, on the Plymouth screen
+python3 - <<'PY' && ok "partition layout: unencrypted /boot, LUKS2, root takes the picked filesystem" || bad "partition layout"
+import sys, yaml
+c = yaml.safe_load(open("packages/omaxian-calamares-settings/files/etc/calamares/modules/partition.conf"))
+boot, root = c["partitionLayout"]
+sys.exit(not (boot["mountPoint"] == "/boot" and boot["noEncrypt"] is True and boot["filesystem"] == "ext4"
+    and root["mountPoint"] == "/" and root["filesystem"] == "unknown" and not root.get("noEncrypt")
+    and c["showNotEncryptedBootMessage"] is False and c["luksGeneration"] == "luks2"))
+PY
 
 # wifi file is exact
 printf '%s\n' '[connection]' 'wifi.powersave = 2' > "$T/wifi.want"

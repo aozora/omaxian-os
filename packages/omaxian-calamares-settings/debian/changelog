@@ -1,3 +1,11 @@
+omaxian-calamares-settings (0.4.2) excalibur; urgency=medium
+
+  * Erase, replace and alongside installs create a separate, unencrypted 1 GiB /boot, so
+    an encrypted system asks for the disk password once, on the Omaxian boot
+    screen. The encrypted root is LUKS2 (Argon2id) instead of LUKS1.
+
+ -- Omaxian OS <dev@omaxian.org>  Tue, 01 Dec 2026 12:00:00 +0100
+
 omaxian-calamares-settings (0.4.1) excalibur; urgency=medium
 
   * The welcome page's "Omaxian Support" and "Known issues" buttons open the
