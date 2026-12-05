@@ -7,7 +7,7 @@
   app's name higher, and fixes to the agent usage panels and bar widgets.
 - Community apps: omarchy-local-ai **0.22.0**, omawrite **0.7.9**, newer
   checkmate, fantasi, flowtunes and Folio. **Omamail 0.15.1** is now an app
-  (it was a community plugin).
+  (it was a community plugin). Its optional bar widget is not preinstalled.
 - Compressed swap in RAM (**zram**) with matching memory settings; see
   `/etc/default/omaxian-zram`.
 - **ntsync** is loaded for Wine and Proton; shader caches are 4 GiB.

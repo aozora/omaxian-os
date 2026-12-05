@@ -33,4 +33,6 @@ OMAXIAN_BRAVE=$W/none sh $S/files/usr/bin/brave-browser-stable 2>/dev/null; [ $?
 grep -q -- '--divert /usr/bin/brave-browser-stable.distrib' $S/debian/omaxian-session.preinst && ok "diversion" || ko "diversion"
 got=$(env -i sh -c ". $S/files/etc/X11/Xsession.d/27omaxian-shader-cache; echo \$MESA_SHADER_CACHE_MAX_SIZE \$__GL_SHADER_DISK_CACHE_SIZE")
 [ "$got" = "4G 4294967296" ] && ok "shader cache" || ko "shader cache: $got"
+grep -q 'omamail ] || extra=--no-plugin' scripts/build-community-apps.sh && grep -q 'install.sh --skip-apt $extra' scripts/build-community-apps.sh \
+	&& ok "omamail: no bar widget in the home template" || ko "omamail bar widget"
 echo "--- $n passed, $f failed"; [ $f = 0 ]

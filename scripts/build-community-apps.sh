@@ -172,7 +172,10 @@ for a in "${APPS_LIST[@]}"; do
 		who=builder
 		chown -R builder:builder "$OUT"
 	fi
-	run_user "cd $(printf %q "$dir") && env -i PATH=$(printf %q "$path") HOME=$(printf %q "$OUT") USER=$who LANG=C.UTF-8 TMPDIR=${TMPDIR:-/tmp} bash ./install.sh --skip-apt" \
+	# omamail's installer also adds a bar widget to ~/.config/omarchy/plugins;
+	# the home template enables no plugins, so the image ships the app only.
+	extra=; [ "$a" != omamail ] || extra=--no-plugin
+	run_user "cd $(printf %q "$dir") && env -i PATH=$(printf %q "$path") HOME=$(printf %q "$OUT") USER=$who LANG=C.UTF-8 TMPDIR=${TMPDIR:-/tmp} bash ./install.sh --skip-apt $extra" \
 		> "$log" 2>&1 \
 		|| { cat "$log"; die "$a install.sh failed (a source-build fallback fails here by design)"; }
 	if ! grep -q '^>> sha256 ok' "$log" || grep -qiE 'building from source|cmake --build|cargo build|>> bin/build|blocked \(pinned' "$log"; then
