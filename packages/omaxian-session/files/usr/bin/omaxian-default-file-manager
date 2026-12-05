@@ -40,7 +40,20 @@ has_default() { # FILE
 FC=org.freedesktop.impl.portal.FileChooser
 FCVAL="folio;gtk;"
 portal_conf() { echo "$1/.config/xdg-desktop-portal/portals.conf"; } # HOME
+# D-Bus starts a service from a full path only, and the home template can't
+# know it: complete a bare "Exec=folio" in the user's copy of Folio's service.
+fix_service() { # HOME
+	s="$1/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.folio.service"
+	grep -q '^Exec=folio\( \|$\)' "$s" 2>/dev/null && [ -x "$1/.local/bin/folio" ] || return 0
+	t=$(mktemp "$s.XXXXXX")
+	sed "s|^Exec=folio|Exec=$1/.local/bin/folio|" "$s" > "$t"
+	cat "$t" > "$s"; rm -f "$t" # in place: keeps owner and mode
+	# a running session bus has to read it again
+	[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] || [ "$(id -u)" -eq 0 ] || dbus-send --session \
+		--dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ReloadConfig 2>/dev/null || true
+}
 set_chooser() { # HOME [OWNER]
+	fix_service "$1"
 	p=$(portal_conf "$1") o=${2:-}
 	if [ -n "$o" ]; then
 		for dir in "$1/.config" "${p%/*}"; do
@@ -70,6 +83,7 @@ default_of() { # FILE: the inode/directory handler
 		ins && /^[ \t]*inode\/directory[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); sub(/;.*/, ""); print; exit }' "$1"
 }
 sync_chooser() { # at login, for choices made before or outside this script
+	fix_service "$HOME"
 	mark="${XDG_STATE_HOME:-$HOME/.local/state}/omaxian/folio-chooser"
 	d=$(default_of "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" || true)
 	if [ "$d" = folio.desktop ]; then

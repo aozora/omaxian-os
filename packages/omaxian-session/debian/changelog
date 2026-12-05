@@ -5,7 +5,7 @@ omaxian-session (1.3.3-1) excalibur; urgency=medium
     fantasi, flowtunes and folio builds; Omamail 0.15.1 is now a community
     app instead of a plugin, without its bar widget.
   * While Folio is the default file manager it also provides other apps'
-    Open/Save dialogs.
+    Open/Save dialogs; Folio's D-Bus service gets the full path it needs.
   * Hardware video decode/encode flags for Chromium and Brave
     (/etc/default/omaxian-video-decode); /usr/bin/brave-browser-stable is
     diverted for that.

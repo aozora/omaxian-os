@@ -22,6 +22,14 @@ fm c --login; chooser c && ok "login: existing Folio users get the chooser" || k
 rm "$(conf c)"; fm c --login; [ ! -e "$(conf c)" ] && ok "login: a removed entry stays removed" || ko "re-added"
 echo folio > "$W/system"; mkdir -p "$W/d"; fm d --login; chooser d && ok "login: installer's Folio choice" || ko "system folio"
 echo strata > "$W/system"; mkdir -p "$W/e"; fm e --login; [ ! -e "$(conf e)" ] && ok "login: Strata choice" || ko "system strata"
+# Folio's D-Bus service gets the user's full path
+svc=.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.folio.service
+for h in g i; do mkdir -p "$W/$h/${svc%/*}" "$W/$h/.local/bin"; : > "$W/$h/.local/bin/folio"; chmod +x "$W/$h/.local/bin/folio"
+	printf '[D-BUS Service]\nName=x\nExec=folio chooser\n' > "$W/$h/$svc"; done
+fm g folio; grep -qx "Exec=$W/g/.local/bin/folio chooser" "$W/g/$svc" && ok "choosing Folio: full path in the D-Bus service" || ko "service path"
+mkdir -p "$W/i/.config" "$W/i/.local/state/omaxian"; printf '[Default Applications]\ninode/directory=folio.desktop\n' > "$W/i/.config/mimeapps.list"; : > "$W/i/.local/state/omaxian/folio-chooser"
+fm i --login; grep -qx "Exec=$W/i/.local/bin/folio chooser" "$W/i/$svc" && ok "login: service path fixed" || ko "login service path"
+printf 'Exec=/opt/folio chooser\n' > "$W/i/$svc"; fm i --login; grep -qx 'Exec=/opt/folio chooser' "$W/i/$svc" && ok "a full path is left alone" || ko "path overwritten"
 # Brave wrapper and Chromium snippet
 printf '#!/bin/sh\necho "$@"\n' > "$W/brave"; chmod +x "$W/brave"
 V=$S/files/etc/default/omaxian-video-decode
