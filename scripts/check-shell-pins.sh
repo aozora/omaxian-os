@@ -1,12 +1,12 @@
 #!/bin/bash
-# Fail the package build unless the vendored shell is the pinned v1.3.2
+# Fail the package build unless the vendored shell is the pinned v1.3.3
 # commit's tree and the community app releases match that tag:
-#   omarchy-local-ai 0.18.0, omareel, omawrite 0.7.8 -> apps-aa86863
-#   folio, omarchy-meeting-recorder -> apps-71581d4
-#   fantasi, flowtunes -> apps-99b69ff
-#   aether, cards, checkmate, hype, monologue, omacut, omaview, plain
-#     -> apps-8dd1b71
+#   checkmate, fantasi, flowtunes, folio, omarchy-local-ai 0.22.0,
+#     omawrite 0.7.9 -> apps-edd1897
+#   omareel -> apps-aa86863; omarchy-meeting-recorder -> apps-71581d4
+#   aether, cards, hype, monologue, omacut, omaview, plain -> apps-8dd1b71
 #   omacalc, signed -> apps-93d0514
+#   omamail 0.15.1: upstream's release, pinned in its install.sh
 #   disktree 1.5.0 has no upstream binary (host-built)
 #   OmaKeePick 0.1.10, upstream 0620561
 #   check-shell-pins.sh <omaxian-src> <version-file-out>
@@ -15,27 +15,27 @@ SRC=${1:?omaxian source}
 OUT=${2:?version file}
 [ -f "$SRC/version" ] || die "no $SRC/version (fetch the shell first)"
 got=$(tr -d '[:space:]' < "$SRC/version")
-[ "$got" = "v1.3.2" ] || die "vendored shell version is $got, need v1.3.2"
+[ "$got" = "v1.3.3" ] || die "vendored shell version is $got, need v1.3.3"
 head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)
 if [ -n "$head" ] && [ -n "${OMAXIAN_SHELL_COMMIT:-}" ] && [ "$head" != "$OMAXIAN_SHELL_COMMIT" ]; then
 	die "vendored shell is $head, pin is $OMAXIAN_SHELL_COMMIT"
 fi
 
-python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.2"
+python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.3"
 import os, re, sys
 src = sys.argv[1]
 apps = os.path.join(src, "community-apps")
 expect = {
-    "omarchy-local-ai": "apps-aa86863",
+    "omarchy-local-ai": "apps-edd1897",
     "omarchy-meeting-recorder": "apps-71581d4",
     "omareel": "apps-aa86863",
-    "omawrite": "apps-aa86863",
-    "folio": "apps-71581d4",
-    "fantasi": "apps-99b69ff",
-    "flowtunes": "apps-99b69ff",
+    "omawrite": "apps-edd1897",
+    "folio": "apps-edd1897",
+    "fantasi": "apps-edd1897",
+    "flowtunes": "apps-edd1897",
     "aether": "apps-8dd1b71",
     "cards": "apps-8dd1b71",
-    "checkmate": "apps-8dd1b71",
+    "checkmate": "apps-edd1897",
     "hype": "apps-8dd1b71",
     "monologue": "apps-8dd1b71",
     "omacut": "apps-8dd1b71",
@@ -58,11 +58,11 @@ for app, tag in sorted(expect.items()):
         bad.append("%s: pin is not %s (%s)" % (app, tag, url or "no url"))
 readme = os.path.join(apps, "omarchy-local-ai", "README.md")
 text = open(readme, encoding="utf-8").read() if os.path.isfile(readme) else ""
-if not re.search(r"v0\.18\.0 packaging", text):
-    bad.append("omarchy-local-ai README does not say v0.18.0 packaging")
+if not re.search(r"v0\.22\.0, pinned", text):
+    bad.append("omarchy-local-ai README does not say v0.22.0, pinned")
 ow = os.path.join(apps, "omawrite", "README.md")
-if os.path.isfile(ow) and "0.7.8" not in open(ow, encoding="utf-8").read():
-    bad.append("omawrite README does not mention 0.7.8")
+if os.path.isfile(ow) and "0.7.9" not in open(ow, encoding="utf-8").read():
+    bad.append("omawrite README does not mention 0.7.9")
 dt = os.path.join(apps, "disktree")
 if os.path.isfile(os.path.join(dt, ".omaxian-prebuilt")):
     bad.append("disktree has an upstream pin; 1.5.0 is host-built")
@@ -79,6 +79,10 @@ up = os.path.join(dt, ".omaxian-upstream-commit")
 commit = open(up, encoding="utf-8").read().strip() if os.path.isfile(up) else ""
 if commit != "73bdbb305d86dc7dbea60041c0df7e6963903790":
     bad.append("disktree upstream commit is %s" % (commit or "missing"))
+om = os.path.join(apps, "omamail", ".omaxian-upstream-version")
+ver = open(om, encoding="utf-8").read().strip() if os.path.isfile(om) else ""
+if ver != "0.15.1":
+    bad.append("omamail version is %s, need 0.15.1" % (ver or "missing"))
 if bad:
     sys.exit("\n".join(bad))
 print("app pins ok")
@@ -103,15 +107,16 @@ mkdir -p "$(dirname "$OUT")"
 cat > "$OUT" <<EOF
 # Versions pre-built into this image. Checked by scripts/check-present.sh.
 omakeepick 0.1.10
-omarchy-local-ai 0.18.0
-omawrite 0.7.8
+omarchy-local-ai 0.22.0
+omawrite 0.7.9
+omamail 0.15.1
 disktree 1.5.0
-apps-aa86863 omarchy-local-ai omareel omawrite
-apps-71581d4 folio omarchy-meeting-recorder
-apps-99b69ff fantasi flowtunes
-apps-8dd1b71 aether cards checkmate hype monologue omacut omaview plain
+apps-edd1897 checkmate fantasi flowtunes folio omarchy-local-ai omawrite
+apps-aa86863 omareel
+apps-71581d4 omarchy-meeting-recorder
+apps-8dd1b71 aether cards hype monologue omacut omaview plain
 apps-93d0514 omacalc signed
-shell v1.3.2
+shell v1.3.3
 shell-commit ${OMAXIAN_SHELL_COMMIT}
 EOF
-msg "shell pins ok: v1.3.2 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.18.0, disktree 1.5.0 host-built, OmaKeePick 0.1.10"
+msg "shell pins ok: v1.3.3 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.22.0, disktree 1.5.0 host-built, OmaKeePick 0.1.10"

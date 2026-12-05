@@ -1,3 +1,5 @@
-# Omaxian OS (omaxian-ydotool): ydotoold runs as the user; members of the
-# "input" group may use /dev/uinput.
-KERNEL=="uinput", GROUP="input", MODE="0660"
+# Omaxian OS (omaxian-ydotool): ydotoold runs as the user. elogind gives the
+# user of the active local session an ACL on /dev/uinput (uaccess,
+# 73-seat-late.rules), so nobody needs to be in the "input" group, which could
+# also read every keyboard. The group keeps access for those who join it.
+KERNEL=="uinput", GROUP="input", MODE="0660", TAG+="uaccess"

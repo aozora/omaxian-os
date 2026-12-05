@@ -7,9 +7,11 @@ commit 57ba7d0af525e82da2de0e275d169477f293b197).
     ~/.config/i3/config.d/50-ydotool.conf: exec --no-startup-id ~/.local/bin/ydotoold
   (~/.local/bin/ydotoold is a symlink to /usr/bin/ydotoold; both are created
   once per user at the first session login.)
-- /dev/uinput is group "input", mode 0660; users created by the installer
-  (and the live user) are in "input". Note that "input" can also read every
-  input device (keyboard included).
+- /dev/uinput: elogind gives the user of the active local session access
+  (udev tag "uaccess"). Installed users are not in the "input" group, which
+  can read every input device (keyboard included). Over SSH, or in a session
+  that is not active, ydotoold needs that group:
+    sudo adduser $USER input    (then log out and back in)
 - The socket is $XDG_RUNTIME_DIR/.ydotool_socket (or /tmp/.ydotool_socket
   without XDG_RUNTIME_DIR); ydotool finds it the same way, so YDOTOOL_SOCKET
   is not needed.

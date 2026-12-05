@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+	# Up to 1.0.4-2 the installer put every user in "input" for /dev/uinput;
+	# uaccess replaces that. Done once, on upgrade: membership added later
+	# (adduser NAME input) is kept.
+	if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.0.4-3; then
+		for u in $(getent group input | cut -d: -f4 | tr ',' ' '); do
+			uid=$(id -u "$u" 2>/dev/null) || continue
+			[ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+			gpasswd -d "$u" input >/dev/null || true
+			echo "omaxian-ydotool: removed $u from the input group (applies at the next login)"
+		done
+	fi
+	# apply the uaccess tag to a running system (no udev in build chroots)
+	if [ -S /run/udev/control ]; then
+		udevadm control --reload || true
+		udevadm trigger --action=change --name-match=/dev/uinput 2>/dev/null || true
+	fi
+fi
+#DEBHELPER#
+exit 0

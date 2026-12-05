@@ -1,0 +1,3 @@
+# Omaxian OS: hardware video decode, see /etc/default/omaxian-video-decode
+[ ! -r /etc/default/omaxian-video-decode ] || . /etc/default/omaxian-video-decode
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS $OMAXIAN_VIDEO_FLAGS"

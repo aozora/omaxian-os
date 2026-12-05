@@ -2,6 +2,9 @@ omaxian-base (0.4.2) excalibur; urgency=medium
 
   * Omaxian OS 0.4.2 "Tato Shippuden": os-release / omaxian-release say
     VERSION_ID=0.4.2.
+  * Swap on zram (/etc/init.d/omaxian-zram, /etc/default/omaxian-zram) and
+    memory reclaim settings for it.
+  * Load the ntsync module (Wine, Proton).
 
  -- Omaxian OS <dev@omaxian.org>  Tue, 01 Dec 2026 12:00:00 +0100
 

@@ -14,6 +14,11 @@
 #                         (root) set it in NAME's home, owned by NAME
 #   omaxian-default-file-manager --login          apply the system choice if
 #                         the user has no inode/directory default yet
+#
+# While Folio is the default it also provides other apps' Open/Save dialogs
+# (~/.config/xdg-desktop-portal/portals.conf); with Strata that entry is
+# removed again. A FileChooser line the user changed or deleted is left alone
+# at login. The portal reads the file when it starts (next login).
 set -eu
 SYS=${OMAXIAN_FM_SYS:-/etc/omaxian/file-manager}
 INI=${OMAXIAN_INI_SET:-/usr/libexec/omaxian/ini-set}
@@ -32,6 +37,49 @@ has_default() { # FILE
 		ins && /^[ \t]*inode\/directory[ \t]*=/ { f = 1 }
 		END { exit !f }' "$1"
 }
+FC=org.freedesktop.impl.portal.FileChooser
+FCVAL="folio;gtk;"
+portal_conf() { echo "$1/.config/xdg-desktop-portal/portals.conf"; } # HOME
+set_chooser() { # HOME [OWNER]
+	p=$(portal_conf "$1") o=${2:-}
+	if [ -n "$o" ]; then
+		for dir in "$1/.config" "${p%/*}"; do
+			[ -d "$dir" ] || install -d -m 0755 -o "$o" -g "$(id -gn "$o")" "$dir"
+		done
+	fi
+	# a per-user portals.conf replaces the system ones: keep GTK for the rest
+	"$INI" --if-missing "$p" preferred default gtk
+	"$INI" "$p" preferred "$FC" "$FCVAL"
+	if [ -n "$o" ]; then chown "$o:$(id -gn "$o")" "$p"; fi
+}
+unset_chooser() { # HOME: remove our entry only
+	p=$(portal_conf "$1")
+	grep -qxF "$FC=$FCVAL" "$p" 2>/dev/null || return 0
+	t=$(mktemp "$p.XXXXXX")
+	grep -vxF "$FC=$FCVAL" "$p" > "$t" || true
+	# nothing left but what we added: drop the file
+	if [ -z "$(grep -vxF -e '[preferred]' -e 'default=gtk' -e '' "$t" || true)" ]; then
+		rm -f "$t" "$p"
+	else
+		cat "$t" > "$p"; rm -f "$t"
+	fi
+}
+default_of() { # FILE: the inode/directory handler
+	[ -f "$1" ] && awk -v s="$SEC" '
+		/^[ \t]*\[/ { ins = ($0 ~ "^[ \t]*\\[" s "\\]") ; next }
+		ins && /^[ \t]*inode\/directory[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); sub(/;.*/, ""); print; exit }' "$1"
+}
+sync_chooser() { # at login, for choices made before or outside this script
+	mark="${XDG_STATE_HOME:-$HOME/.local/state}/omaxian/folio-chooser"
+	d=$(default_of "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" || true)
+	if [ "$d" = folio.desktop ]; then
+		[ -e "$mark" ] && return 0
+		grep -q "^[ \t]*$FC[ \t]*=" "$(portal_conf "$HOME")" 2>/dev/null || set_chooser "$HOME"
+		mkdir -p "${mark%/*}"; : > "$mark"
+	elif [ -n "$d" ]; then
+		unset_chooser "$HOME"; rm -f "$mark"
+	fi
+}
 set_in_home() { # HOME DESKTOP [OWNER]
 	h=$1 d=$2 o=${3:-}
 	cfg="$h/.config"
@@ -40,6 +88,7 @@ set_in_home() { # HOME DESKTOP [OWNER]
 	fi
 	"$INI" "$cfg/mimeapps.list" "$SEC" inode/directory "$d"
 	if [ -n "$o" ]; then chown "$o:$(id -gn "$o")" "$cfg/mimeapps.list"; fi
+	if [ "$d" = folio.desktop ]; then set_chooser "$h" "$o"; else unset_chooser "$h"; fi
 }
 
 case "${1:-}" in
@@ -59,11 +108,12 @@ case "${1:-}" in
 	set_in_home "$h" "$d" "$u"
 	;;
 --login)
-	[ -f "$SYS" ] || exit 0
 	[ "$(id -u)" -ne 0 ] && [ -n "${HOME:-}" ] || exit 0
-	has_default "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" && exit 0
-	d=$(desktop_of "$(head -n1 "$SYS")") || exit 0
-	set_in_home "$HOME" "$d"
+	if [ -f "$SYS" ] && ! has_default "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"; then
+		d=$(desktop_of "$(head -n1 "$SYS")") || exit 0
+		set_in_home "$HOME" "$d"
+	fi
+	sync_chooser
 	;;
 strata|folio)
 	d=$(desktop_of "$1")

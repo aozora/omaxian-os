@@ -3,10 +3,22 @@
 cd "$(dirname "$0")/.."; P=packages/omaxian-ydotool/files; n=0; f=0
 ok() { echo "ok   $*"; n=$((n+1)); }; ko() { echo "FAIL $*"; f=$((f+1)); }
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-grep -qx 'KERNEL=="uinput", GROUP="input", MODE="0660"' $P/usr/lib/udev/rules.d/60-omaxian-uinput.rules && ok "udev rule" || ko "udev rule"
+grep -qx 'KERNEL=="uinput", GROUP="input", MODE="0660", TAG+="uaccess"' $P/usr/lib/udev/rules.d/60-omaxian-uinput.rules && ok "udev rule (uaccess)" || ko "udev rule"
 grep -qx uinput $P/etc/modules-load.d/omaxian-uinput.conf && ok "uinput in modules-load.d" || ko "modules-load.d"
-grep -A3 '^- sudo\|^  *- sudo' packages/omaxian-calamares-settings/files/etc/calamares/modules/users.conf | grep -q 'name: input' && ok "installer adds users to input" || ko "users.conf input"
-grep -q 'LIVE_USER_DEFAULT_GROUPS=.* input"' scripts/build-rootfs.sh && ok "live user in input" || ko "live user groups"
+! grep -Eq '^ *- *(name: *)?input *$' packages/omaxian-calamares-settings/files/etc/calamares/modules/users.conf && ok "installer keeps users out of input" || ko "users.conf input"
+! grep -Eq 'LIVE_USER_DEFAULT_GROUPS=.*\binput\b' scripts/build-rootfs.sh && ok "live user not in input" || ko "live user groups"
+# upgrade from 1.0.4-2 removes regular users from input once; later upgrades do not
+mkdir -p "$W/bin"
+printf '#!/bin/sh\necho "input:x:105:alice,svc"\n' > "$W/bin/getent"
+printf '#!/bin/sh\n[ "$2" = alice ] && echo 1000 || echo 120\n' > "$W/bin/id"
+printf '#!/bin/sh\necho "$@" >> "%s/gpasswd.log"\n' "$W" > "$W/bin/gpasswd"
+printf '#!/bin/sh\nexit 0\n' > "$W/bin/udevadm"; chmod +x "$W"/bin/*
+PATH="$W/bin:$PATH" sh packages/omaxian-ydotool/debian/omaxian-ydotool.postinst configure 1.0.4-2 >/dev/null
+[ "$(cat "$W/gpasswd.log" 2>/dev/null)" = "-d alice input" ] && ok "upgrade removes regular users only" || ko "upgrade migration"
+rm -f "$W/gpasswd.log"
+PATH="$W/bin:$PATH" sh packages/omaxian-ydotool/debian/omaxian-ydotool.postinst configure 1.0.4-3 >/dev/null
+PATH="$W/bin:$PATH" sh packages/omaxian-ydotool/debian/omaxian-ydotool.postinst configure "" >/dev/null
+[ ! -e "$W/gpasswd.log" ] && ok "no removal on fresh install or later upgrades" || ko "migration repeats"
 mkdir -p "$W/h/.config/i3/config.d"
 HOME=$W/h $P/usr/libexec/omaxian/ydotool-seed
 [ "$(readlink "$W/h/.local/bin/ydotoold")" = /usr/bin/ydotoold ] && ok "~/.local/bin/ydotoold -> /usr/bin/ydotoold" || ko "symlink"

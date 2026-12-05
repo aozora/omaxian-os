@@ -9,7 +9,7 @@ S="${XDG_STATE_HOME:-$HOME/.local/state}/omaxian"; D="$HOME/.config/i3/config.d"
 mkdir -p "$S" "$HOME/.local/bin"
 [ -e "$HOME/.local/bin/ydotoold" ] || [ -L "$HOME/.local/bin/ydotoold" ] || ln -s /usr/bin/ydotoold "$HOME/.local/bin/ydotoold"
 [ -e "$D/50-ydotool.conf" ] || cat > "$D/50-ydotool.conf" <<'C'
-# ydotool daemon (package omaxian-ydotool), per user; needs the "input" group.
+# ydotool daemon (package omaxian-ydotool), per user.
 exec --no-startup-id ~/.local/bin/ydotoold
 C
 date -Is > "$S/ydotool-seeded"

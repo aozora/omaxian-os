@@ -20,16 +20,16 @@ FM=$S/usr/bin/omaxian-default-file-manager
 	v=$(echo "OMAXIAN_${OMAXIAN_VERSION}_${OMAXIAN_CODENAME_TAG}" | tr 'a-z.-' 'A-Z__' | cut -c1-32)
 	[ "$v" = OMAXIAN_0_4_2_TATO ] ) && grep -q '${OMAXIAN_CODENAME_TAG}"' scripts/build-iso.sh \
 	&& ok "ISO volume id OMAXIAN_0_4_2_TATO" || bad "volid"
-( . config/build.conf; [ "$OMAXIAN_SHELL_REF" = v1.3.2 ] ) \
-	&& ok "Omaxian shell ref v1.3.2" || bad "shell ref"
+( . config/build.conf; [ "$OMAXIAN_SHELL_REF" = v1.3.3 ] ) \
+	&& ok "Omaxian shell ref v1.3.3" || bad "shell ref"
 ( . config/build.conf
   if [ "$OMAXIAN_SHELL_PIN_STATUS" = pinned ]; then
     [[ "$OMAXIAN_SHELL_COMMIT" =~ ^[0-9a-f]{40}$ ]]
   else
     [ "$OMAXIAN_SHELL_PIN_STATUS" = pending-tag ] && [ -z "$OMAXIAN_SHELL_COMMIT" ]
-  fi ) && ok "shell pin is either pending-tag or a 40-hex v1.3.2 commit" || bad "shell pin status"
-[ "$(dpkg-parsechangelog -l packages/omaxian-session/debian/changelog -S Version)" = 1.3.2-1 ] \
-	&& ok "omaxian-session changelog 1.3.2-1" || bad "session version"
+  fi ) && ok "shell pin is either pending-tag or a 40-hex v1.3.3 commit" || bad "shell pin status"
+[ "$(dpkg-parsechangelog -l packages/omaxian-session/debian/changelog -S Version)" = 1.3.3-1 ] \
+	&& ok "omaxian-session changelog 1.3.3-1" || bad "session version"
 [ "$(dpkg-parsechangelog -l packages/omaxian-strata/debian/changelog -S Version)" = 1.2.2-2 ] \
 	&& ok "omaxian-strata changelog 1.2.2-2" || bad "strata version"
 grep -q 'tato-shippuden' tools/diag/installvm.sh tools/diag/liveboot.sh && ! grep -q 'space-cat' tools/diag/installvm.sh tools/diag/liveboot.sh \

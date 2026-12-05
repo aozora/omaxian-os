@@ -85,3 +85,12 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-terminal-exec
 xdg-utils
+# omamail (upstream's app, community app since shell v1.3.3)
+ca-certificates
+curl
+libwebkitgtk-6.0-4
+libharfbuzz0b
+libpango-1.0-0
+libpangocairo-1.0-0
+gnome-keyring
+libgtk-3-bin
