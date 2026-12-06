@@ -213,7 +213,7 @@ s_configure() {
 LIVE_HOSTNAME="$LIVE_HOSTNAME"
 LIVE_USERNAME="$LIVE_USER"
 LIVE_USER_FULLNAME="Omaxian Live"
-LIVE_USER_DEFAULT_GROUPS="audio cdrom dip floppy video plugdev netdev powerdev scanner bluetooth lpadmin sudo kvm libvirt input"
+LIVE_USER_DEFAULT_GROUPS="audio cdrom dip floppy video plugdev netdev powerdev scanner bluetooth lpadmin sudo kvm libvirt"
 LIVE_LOCALES="$DEFAULT_LOCALE"
 LIVE_KEYBOARD_MODEL="pc105"
 LIVE_KEYBOARD_LAYOUTS="us,it"
@@ -241,7 +241,7 @@ EOC
 	[ -z "$xf" ] || die "XFCE desktop / Thunar packages got installed: $xf"
 	# services (sysvinit)
 	for s in lightdm network-manager elogind dbus bluetooth cups libvirtd omaxian-firstboot \
-		chrony open-vm-tools omaxian-thermald omaxian-iio-sensor-proxy omaxian-switcheroo-control omaxian-bolt; do
+		chrony open-vm-tools omaxian-thermald omaxian-iio-sensor-proxy omaxian-switcheroo-control omaxian-bolt omaxian-zram; do
 		[ -e "$R/etc/init.d/$s" ] && CH update-rc.d "$s" defaults >/dev/null 2>&1 || true
 	done
 	# Boot without "startpar: service(s) returned failure: smartmontools plymouth":

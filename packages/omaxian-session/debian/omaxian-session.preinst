@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+	# our /usr/bin/brave-browser-stable adds the video decode flags
+	dpkg-divert --package omaxian-session --add --rename \
+		--divert /usr/bin/brave-browser-stable.distrib /usr/bin/brave-browser-stable
+fi
+#DEBHELPER#
+exit 0

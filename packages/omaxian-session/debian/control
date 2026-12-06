@@ -2,14 +2,15 @@ Source: omaxian-session
 Section: x11
 Priority: optional
 Maintainer: Marcello Palmitessa <marcello@omaxian.org>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13), python3:native
 Standards-Version: 4.7.0
 Homepage: https://github.com/aozora/omaxian
 Rules-Requires-Root: no
 
 Package: omaxian-session
 Architecture: all
-Depends: ${misc:Depends},
+Depends: ${misc:Depends}, libwebkitgtk-6.0-4, libharfbuzz0b, libpango-1.0-0,
+ libpangocairo-1.0-0, gnome-keyring, libgtk-3-bin,
  git, rsync, ca-certificates, curl, jq, whiptail, chezmoi, i3-wm, picom, dbus-x11, x11-utils,
  x11-xserver-utils, x11-xkb-utils, kitty, dunst, libnotify-bin, network-manager,
  bluez, rfkill, pulseaudio-utils, brightnessctl, upower, feh, hsetroot, i3lock,
@@ -45,7 +46,7 @@ Depends: ${misc:Depends},
  lsp-plugins-lv2, mpv, python3-dbus, python3-gi, python3-numpy,
  python3-scipy, socat, util-linux, v4l-utils, yt-dlp, zenity,
  xfce4-power-manager, xfconf
-Recommends: playerctl, maim, flameshot, imagemagick, tesseract-ocr,
+Recommends: rocm-smi, rocminfo, playerctl, maim, flameshot, imagemagick, tesseract-ocr,
  tesseract-ocr-eng, zbar-tools, slop, zenity, blueman, network-manager-gnome,
  acpi, qrencode, gpick, redshift,
  i3lock-fancy, xbacklight, light, fastfetch, neovim,

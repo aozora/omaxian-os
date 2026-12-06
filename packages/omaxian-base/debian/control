@@ -16,5 +16,5 @@ Description: Omaxian OS base configuration
  Xorg server, Firefox and default games blocked), keyrings, GRUB
  distributor name, per-model kernel options from SMBIOS (GRUB), a kernel
  hardening sysctl, sysvinit scripts for thermald, iio-sensor-proxy,
- switcheroo-control and boltd, a udev rule for ipp-usb, and
+ switcheroo-control and boltd, swap on zram, the ntsync module, a udev rule for ipp-usb, and
  /etc/omaxian-release.

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Omaxian OS: installed as /usr/bin/brave-browser-stable (Brave's own link is
+# diverted) to add the video decode flags; Brave reads no flags file. A later
+# --enable-features from the caller replaces ours, as Chromium takes the last.
+brave=${OMAXIAN_BRAVE:-/opt/brave.com/brave/brave-browser}
+OMAXIAN_VIDEO_FLAGS=
+conf=${OMAXIAN_VIDEO_CONF:-/etc/default/omaxian-video-decode}
+[ ! -r "$conf" ] || . "$conf"
+[ -x "$brave" ] || { echo "brave-browser: Brave is not installed" >&2; exit 127; }
+# shellcheck disable=SC2086
+exec "$brave" $OMAXIAN_VIDEO_FLAGS "$@"

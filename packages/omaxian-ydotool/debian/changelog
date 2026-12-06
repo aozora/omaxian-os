@@ -1,3 +1,12 @@
+omaxian-ydotool (1.0.4-3) excalibur; urgency=medium
+
+  * /dev/uinput access comes from elogind (udev tag "uaccess") instead of the
+    "input" group, which can also read every keyboard.
+  * Upgrade: remove the installed users from "input" (once). Add yourself
+    again with "adduser NAME input" if a program has to read input devices.
+
+ -- Omaxian OS <dev@omaxian.org>  Sat, 05 Dec 2026 12:00:00 +0100
+
 omaxian-ydotool (1.0.4-2) excalibur; urgency=medium
 
   * Rebuild for Omaxian OS 0.4.0. The 0.3 archive already has the -1

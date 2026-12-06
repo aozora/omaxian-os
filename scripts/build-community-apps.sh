@@ -95,8 +95,16 @@ for a in "${APPS_LIST[@]}"; do
 		msg "community-apps: disktree has no upstream binary; it will be built on this host"
 		continue
 	fi
-	[ -f "$m" ] || die "community-apps: $a has no pinned pre-built binary ($m); the OS build does not compile apps"
-	url=$(mget "$m" url); sha=$(mget "$m" sha256); arch=$(mget "$m" arch)
+	if [ "$a" = omamail ] && [ ! -f "$m" ]; then
+		# installs upstream's own release: the pin is in its install.sh
+		v=$(tr -d '[:space:]' < "$APPS/$a/.omaxian-upstream-version")
+		url=https://github.com/huacnlee/omamail/releases/download/v$v/omamail-$v-linux-x86_64.tar.gz
+		sha=$(sed -n 's/^SHA256_x86_64="\(.*\)"$/\1/p' "$APPS/$a/install.sh"); arch=x86_64
+		m="$APPS/$a/install.sh"
+	else
+		[ -f "$m" ] || die "community-apps: $a has no pinned pre-built binary ($m); the OS build does not compile apps"
+		url=$(mget "$m" url); sha=$(mget "$m" sha256); arch=$(mget "$m" arch)
+	fi
 	case $url in https://*) ;; *) die "$m: url= must be https" ;; esac
 	[[ $sha =~ ^[0-9a-f]{64}$ ]] || die "$m: bad sha256="
 	[ "${arch:-x86_64}" = x86_64 ] || die "$m: arch=$arch, need x86_64"
@@ -164,7 +172,10 @@ for a in "${APPS_LIST[@]}"; do
 		who=builder
 		chown -R builder:builder "$OUT"
 	fi
-	run_user "cd $(printf %q "$dir") && env -i PATH=$(printf %q "$path") HOME=$(printf %q "$OUT") USER=$who LANG=C.UTF-8 TMPDIR=${TMPDIR:-/tmp} bash ./install.sh --skip-apt" \
+	# omamail's installer also adds a bar widget to ~/.config/omarchy/plugins;
+	# the home template enables no plugins, so the image ships the app only.
+	extra=; [ "$a" != omamail ] || extra=--no-plugin
+	run_user "cd $(printf %q "$dir") && env -i PATH=$(printf %q "$path") HOME=$(printf %q "$OUT") USER=$who LANG=C.UTF-8 TMPDIR=${TMPDIR:-/tmp} bash ./install.sh --skip-apt $extra" \
 		> "$log" 2>&1 \
 		|| { cat "$log"; die "$a install.sh failed (a source-build fallback fails here by design)"; }
 	if ! grep -q '^>> sha256 ok' "$log" || grep -qiE 'building from source|cmake --build|cargo build|>> bin/build|blocked \(pinned' "$log"; then
@@ -173,6 +184,14 @@ for a in "${APPS_LIST[@]}"; do
 	BUILT+=("$a")
 done
 [ -z "$STALE_DIR" ] || { rm -rf "$STALE_DIR"; STALE_DIR=""; }
+# Omamail's desktop entry names the staging home: use the command on PATH and a
+# themed icon name instead.
+om="$OUT/.local/share/applications/dev.huacnlee.omamail.desktop"
+if [ -f "$om" ]; then
+	install -D -m 0644 "$OUT/.local/share/omamail/Omamail/dev.huacnlee.omamail.png" \
+		"$OUT/.local/share/icons/hicolor/512x512/apps/dev.huacnlee.omamail.png"
+	sed -i -e 's|^Exec=.*|Exec=omamail-app %u|' -e 's|^Icon=.*|Icon=dev.huacnlee.omamail|' "$om"
+fi
 rm -rf "$CACHE/src"
 
 # Desktop files, dbus services and anything else install.sh wrote must not
@@ -232,7 +251,8 @@ if [ "${COMMUNITY_APPS_SMOKE:-1}" = 1 ]; then
 	rm -rf "$SM"
 fi
 for a in "${BUILT[@]}"; do
-	[ -e "$OUT/.local/bin/$a" ] || die "community-apps: $a produced no ~/.local/bin/$a"
+	b=$a; [ "$a" != omamail ] || b=omamail-app # upstream's command name
+	[ -e "$OUT/.local/bin/$b" ] || die "community-apps: $a produced no ~/.local/bin/$b"
 	if find "$APPS/$a" -name '*.desktop' -print -quit | grep -q .; then
 		compgen -G "$OUT/.local/share/applications/*${a%%-*}*.desktop" >/dev/null \
 			|| die "community-apps: $a installed no desktop entry"

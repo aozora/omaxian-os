@@ -12,8 +12,8 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # versions and codename already covered in test-space-cat.sh; re-state the pin.
 ( . config/build.conf
   [ "$OMAXIAN_VERSION" = 0.4.2 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
-    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.2 ] ) \
-  && ok "0.4.2 Tato Shippuden, shell v1.3.2" || bad "version/shell"
+    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.3 ] ) \
+  && ok "0.4.2 Tato Shippuden, shell v1.3.3" || bad "version/shell"
 
 # artwork: the two files at the root of the shell repo, nothing from omaxian-logos
 G=packages/omaxian-branding/tools/gen-assets.sh
@@ -178,36 +178,38 @@ PY
 # shell pin checks against a fixture
 FIX=$T/shell
 mkdir -p "$FIX/community-plugins/mirecad.omakeepick"
-echo v1.3.2 > "$FIX/version"
+echo v1.3.3 > "$FIX/version"
 pin() { mkdir -p "$FIX/community-apps/$1"; printf 'url=https://github.com/aozora/omaxian/releases/download/%s/%s.tar.gz\n' "$2" "$1" > "$FIX/community-apps/$1/.omaxian-prebuilt"; }
-pin omarchy-local-ai apps-aa86863
+pin omarchy-local-ai apps-edd1897
 pin omarchy-meeting-recorder apps-71581d4
 pin omareel apps-aa86863
-pin omawrite apps-aa86863
-pin folio apps-71581d4
-pin fantasi apps-99b69ff
-pin flowtunes apps-99b69ff
-for a in aether cards checkmate hype monologue omacut omaview plain; do pin "$a" apps-8dd1b71; done
+pin omawrite apps-edd1897
+pin folio apps-edd1897
+pin fantasi apps-edd1897
+pin flowtunes apps-edd1897
+pin checkmate apps-edd1897
+for a in aether cards hype monologue omacut omaview plain; do pin "$a" apps-8dd1b71; done
 pin omacalc apps-93d0514
 pin signed apps-93d0514
-printf '%s\n' '(upstream commit `1519191`, v0.18.0 packaging, pinned in' > "$FIX/community-apps/omarchy-local-ai/README.md"
-printf '%s\n' 'Port of omawrite 0.7.8' > "$FIX/community-apps/omawrite/README.md"
-mkdir -p "$FIX/community-apps/disktree"
+printf '%s\n' '(upstream commit `1519191`, v0.22.0, pinned in' > "$FIX/community-apps/omarchy-local-ai/README.md"
+printf '%s\n' 'Port of omawrite 0.7.9' > "$FIX/community-apps/omawrite/README.md"
+mkdir -p "$FIX/community-apps/disktree" "$FIX/community-apps/omamail"
+echo 0.15.1 > "$FIX/community-apps/omamail/.omaxian-upstream-version"
 printf '%s\n' 'version = "1.5.0"' > "$FIX/community-apps/disktree/Cargo.toml"
 printf '%s\n' '73bdbb305d86dc7dbea60041c0df7e6963903790' > "$FIX/community-apps/disktree/.omaxian-upstream-commit"
 printf '%s\n' '{"id":"mirecad.omakeepick","name":"OmaKeePick","version":"0.1.10"}' > "$FIX/community-plugins/mirecad.omakeepick/manifest.json"
 printf '%s\n' '062056123f10714bd7186b775ba912bcf7e7c11d' > "$FIX/community-plugins/mirecad.omakeepick/.omaxian-upstream-commit"
-bash scripts/check-shell-pins.sh "$FIX" "$T/versions.txt" >/dev/null \
+OMAXIAN_SHELL_COMMIT=0123456789012345678901234567890123456789 bash scripts/check-shell-pins.sh "$FIX" "$T/versions.txt" >/dev/null \
   && grep -qx 'omakeepick 0.1.10' "$T/versions.txt" \
-  && grep -qx 'omarchy-local-ai 0.18.0' "$T/versions.txt" \
+  && grep -qx 'omarchy-local-ai 0.22.0' "$T/versions.txt" \
   && grep -qx 'disktree 1.5.0' "$T/versions.txt" \
-  && grep -q 'shell-commit d46ae5293cfd3437f38ef3320bb21b6290048254' "$T/versions.txt" \
-  && ok "shell pin check: v1.3.2, local-ai 0.18.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
+  && grep -q 'shell-commit 0123456789012345678901234567890123456789' "$T/versions.txt" \
+  && ok "shell pin check: v1.3.3, local-ai 0.22.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
 echo 'url=https://github.com/aozora/omaxian/releases/download/apps-8dd1b71/omarchy-local-ai.tar.gz' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-aa86863"
-printf 'url=https://github.com/aozora/omaxian/releases/download/apps-aa86863/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-echo v1.3.1 > "$FIX/version"
-bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.1" || ok "shell pin rejects anything but v1.3.2"
+bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-edd1897"
+printf 'url=https://github.com/aozora/omaxian/releases/download/apps-edd1897/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
+echo v1.3.2 > "$FIX/version"
+bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.2" || ok "shell pin rejects anything but v1.3.3"
 
 # prebuild keeps a supplied binary and replaces the compiler installer
 PK=$T/stage/mirecad.omakeepick

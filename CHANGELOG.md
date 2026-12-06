@@ -1,7 +1,31 @@
 # Changelog
 
-## 0.4.2 "Tato Shippuden" (unreleased)
+## 0.4.2 "Tato Shippuden" (2026-12-06)
 
+- **Upgrades now update existing users too.** At the next login the shell and
+  the bundled apps in each home folder are brought up to date. Settings are never
+  touched, and neither is anything you edited: one edited shell file keeps your
+  whole shell as it is. Replaced files are kept in
+  `~/.local/state/omaxian/home-backup`; what happened is in
+  `~/.local/state/omaxian/home-update.log`.
+- Omaxian shell **v1.3.3**, synced to **Omarchy 4.6.0**: weather units follow
+  the pinned place, volume keys keep the speaker balance, menu search ranks an
+  app's name higher, and fixes to the agent usage panels and bar widgets.
+- Community apps: omarchy-local-ai **0.22.0**, omawrite **0.7.9**, newer
+  checkmate, fantasi, flowtunes and Folio. **Omamail 0.15.1** is now an app
+  (it was a community plugin). Its optional bar widget is not preinstalled.
+- Compressed swap in RAM (**zram**) with matching memory settings; see
+  `/etc/default/omaxian-zram`.
+- **ntsync** is loaded for Wine and Proton; shader caches are 4 GiB.
+- Hardware video decode and encode flags for **Brave and Chromium**; turn them
+  off in `/etc/default/omaxian-video-decode`.
+- **AMD GPUs** show up in btop (`rocm-smi`, `rocminfo`).
+- With **Folio** as the default file manager, other apps' Open and Save dialogs
+  are Folio too (from the next login). With Strata nothing changes.
+- **Users are no longer in the `input` group**, which let any program read every
+  keyboard. `ydotool` keeps working in the local session. Upgrading removes
+  existing users from the group once. **Omareel** needs it to record clicks and
+  keystrokes: `sudo adduser $USER input`, then log in again.
 - New wordmark on the boot screen and in the installer; the boot screen is
   centred again. Logo and wordmark come from `logo.svg` and `wordmark.svg` of the
   shell repo, so the build needs shell **v1.3.3** or newer.

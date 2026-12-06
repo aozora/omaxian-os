@@ -1,0 +1,89 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          omaxian-zram
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Should-Start:      kmod procps
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Compressed swap in RAM (zram)
+# Description:       One zstd zram swap device, preferred over disk swap.
+#                    Settings in /etc/default/omaxian-zram.
+### END INIT INFO
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+NAME=omaxian-zram
+DESC="zram swap"
+DEFAULTS=${OMX_ZRAM_DEFAULTS:-/etc/default/omaxian-zram}
+MEMINFO=${OMX_MEMINFO:-/proc/meminfo}
+STATE=/run/$NAME.device
+
+# shellcheck source=/dev/null
+. /lib/lsb/init-functions
+
+ENABLED=yes
+SIZE_MIB=
+ALGORITHM=zstd
+SWAPPINESS_LOW_MEMORY=100
+# shellcheck source=/dev/null
+[ -r "$DEFAULTS" ] && . "$DEFAULTS"
+
+mem_mib() { awk '/^MemTotal:/ { print int($2 / 1024) }' "$MEMINFO"; }
+# up to 8 GiB of RAM (MemTotal is below the installed size)
+low_memory() { [ "$(mem_mib)" -le 8192 ]; }
+# as Omarchy: all of RAM on low-memory machines, else half, at most 8 GiB
+size_mib() {
+	if [ -n "$SIZE_MIB" ]; then echo "$SIZE_MIB"; return; fi
+	m=$(mem_mib)
+	if low_memory; then echo "$m"; return; fi
+	m=$((m / 2))
+	[ "$m" -le 8192 ] || m=8192
+	echo "$m"
+}
+active() { [ -s "$STATE" ] && grep -q "^$(cat "$STATE") " /proc/swaps; }
+
+start() {
+	[ "$ENABLED" = yes ] || { log_action_msg "$DESC: disabled in $DEFAULTS"; return 0; }
+	active && return 0
+	modprobe -q zram 2>/dev/null || true
+	[ -e /sys/class/zram-control ] || { log_action_msg "$DESC: no zram in this kernel"; return 0; }
+	log_daemon_msg "Starting $DESC" "$NAME"
+	# zswap in front of zram would compress every page twice
+	[ ! -w /sys/module/zswap/parameters/enabled ] || echo N > /sys/module/zswap/parameters/enabled || true
+	dev=$(zramctl --find --size "$(size_mib)MiB" --algorithm "$ALGORITHM") || { log_end_msg 1; return 1; }
+	if mkswap -q "$dev" >/dev/null && swapon --priority 100 "$dev"; then
+		echo "$dev" > "$STATE"
+	else
+		zramctl --reset "$dev" || true
+		log_end_msg 1
+		return 1
+	fi
+	if low_memory; then
+		sysctl -q -w "vm.swappiness=$SWAPPINESS_LOW_MEMORY" || true
+	fi
+	log_end_msg 0
+}
+
+stop() {
+	[ -s "$STATE" ] || return 0
+	dev=$(cat "$STATE")
+	log_daemon_msg "Stopping $DESC" "$NAME"
+	if active; then swapoff "$dev" || { log_end_msg 1; return 1; }; fi
+	zramctl --reset "$dev" || { log_end_msg 1; return 1; }
+	rm -f "$STATE"
+	log_end_msg 0
+}
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart|force-reload) stop && start ;;
+status)
+	if active; then zramctl "$(cat "$STATE")"; else echo "$DESC is not active"; exit 3; fi
+	;;
+plan) # what start would do on this machine
+	if low_memory; then s=$SWAPPINESS_LOW_MEMORY; else s=default; fi
+	echo "size_mib=$(size_mib) algorithm=$ALGORITHM swappiness=$s"
+	;;
+*) echo "Usage: /etc/init.d/$NAME {start|stop|restart|force-reload|status|plan}" >&2; exit 2 ;;
+esac

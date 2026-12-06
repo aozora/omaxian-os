@@ -1,0 +1,8 @@
+# Omaxian OS: compressed swap in RAM (/etc/init.d/omaxian-zram).
+# Apply changes with: sudo service omaxian-zram restart
+#ENABLED=yes
+# Size in MiB. Empty: all of RAM up to 8 GiB of RAM, else half of it (at most 8192).
+#SIZE_MIB=
+#ALGORITHM=zstd
+# vm.swappiness on machines with up to 8 GiB of RAM.
+#SWAPPINESS_LOW_MEMORY=100

@@ -64,6 +64,9 @@ smartmontools
 python3-secretstorage
 remmina
 radeontop
+# AMD GPUs in btop (librocm_smi64, through rocm-smi) and rocminfo, as Omarchy 4.6
+rocm-smi
+rocminfo
 heif-thumbnailer
 qt6-image-formats-plugins
 libheif-plugins-all

@@ -56,7 +56,7 @@ populate() {
 	install_f /etc/NetworkManager/conf.d/wifi-powersave-off.conf "$(printf '%s\n' '[connection]' 'wifi.powersave = 2')"
 	install_f /etc/elogind/logind.conf.d/omaxian.conf "$(printf '%s\n' '[Login]' 'IdleAction=ignore' 'HandleLidSwitchExternalPower=ignore')"
 	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.2"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.2 (Tato Shippuden)"')"
-	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.2"' 'VERSION_ID="0.4.2"')"
+	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.3"' 'VERSION_ID="0.4.2"')"
 	install_bin /usr/bin/omaxian-optional-tui
 	install_f /usr/share/applications/omaxian-optional.desktop 'Exec=omaxian-optional-tui'
 	install_f /usr/share/omaxian/flatpaks.list 'us.zoom.Zoom'
@@ -65,13 +65,21 @@ knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
 	install_f /etc/calamares/settings.conf 'netinstall@plugins'
 	install_f /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py 'x'
 	install_f /usr/share/omaxian/apt-architectures 'Architectures: amd64 all'
-	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.18.0' 'omawrite 0.7.8' 'disktree 1.5.0' 'apps-aa86863 omarchy-local-ai omareel omawrite' 'apps-71581d4 folio omarchy-meeting-recorder' 'shell-commit d46ae5293cfd3437f38ef3320bb21b6290048254')"
+	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.22.0' 'omawrite 0.7.9' 'omamail 0.15.1' 'disktree 1.5.0' 'apps-edd1897 checkmate fantasi flowtunes folio omarchy-local-ai omawrite' 'apps-aa86863 omareel' 'apps-71581d4 omarchy-meeting-recorder' 'shell-commit d925ae1c46b9a058855838b0b38025a34e18ce40')"
+	install_bin /etc/init.d/omaxian-zram
+	install_f /etc/modules-load.d/omaxian-ntsync.conf
+	install_f /usr/lib/sysctl.d/99-omaxian-memory.conf
+	install_f /etc/X11/Xsession.d/27omaxian-shader-cache
+	install_f /etc/chromium.d/omaxian-video-decode
+	install_f /usr/bin/brave-browser-stable 'OMAXIAN_VIDEO_FLAGS'
+	install_bin /usr/bin/rocm-smi
 	install_bin /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
 	install_f /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd'
 	install_f /usr/share/omaxian/payload/appimages/DesktopEditors-x86_64.AppImage
 	local a
-	for a in aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite plain signed; do
-		install_bin /usr/share/omaxian/home-template/.local/bin/$a
+	for a in aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omamail omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite plain signed; do
+		b=$a; [ "$a" != omamail ] || b=omamail-app
+		install_bin /usr/share/omaxian/home-template/.local/bin/$b
 		install_f /usr/share/omaxian/home-template/.local/share/applications/${a}.desktop
 	done
 	for a in /usr/bin/voxtype /usr/lib/voxtype/voxtype-avx2 /usr/lib/voxtype/voxtype-baseline \

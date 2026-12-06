@@ -6,7 +6,7 @@ the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=tr
 apt keeps using its own sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.2) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.3) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
@@ -95,8 +95,9 @@ config/            build.conf, apt sources/prefs/keys, package-lists/*.list,
 packages/          debian packaging of the Omaxian OS packages
   omaxian-base               apt sources/pins/keyrings, os defaults, groups
   omaxian-branding           Plymouth "omaxian", GRUB theme, LightDM gtk-greeter theme, wallpapers
-  omaxian-session            Omaxian v1.2.4 + Omarchy (vendored), session + home template
-                             (seeds all community-apps and community-plugins),
+  omaxian-session            Omaxian v1.3.3 + Omarchy (vendored), session + home template
+                             (seeds all community-apps and community-plugins);
+                             update-home keeps existing homes current at login,
                              default file manager / OmaView / OnlyOffice defaults
   omaxian-typecase           Typecase font canvas (pinned commit; needs chromium)
   rustic                     rustic backup tool (upstream binary; not in Excalibur)
@@ -112,7 +113,7 @@ tools/             qmon.py (QEMU monitor: screenshots/keys), prefetch-debs.sh, d
                    package-sources.sh (per-release package source list)
 payload/           (git-ignored) appimages/*.AppImage (ONLYOFFICE is required)
 ci/github/         GitHub Actions sketch
-docs/              signing-key.md, missing-packages.md, netinstall-TODO.md, voxtype.md,
+docs/              release-process.md (build, test, sign, publish), signing-key.md, missing-packages.md, netinstall-TODO.md, voxtype.md,
                    package-sources-<version>.md, test-report-*.md
 ```
 
@@ -151,6 +152,16 @@ The repo is live at https://apt.omaxian.org: since omaxian-base 0.1.7 images shi
 During the rootfs build that file is dpkg-diverted out of `sources.list.d`, so
 build-time apt only uses the local repo and the build mirror; `s_finalize`
 puts it back.
+
+## Upgrades and home folders
+
+The shell and community apps run from each user's home. At login after an
+upgrade, `/usr/libexec/omaxian/update-home` replaces the ones that are still as
+a release shipped them; it never writes settings (`update-home --dry-run` lists
+what it would do). It recognises releases by the manifests in
+`packages/omaxian-session/files/usr/share/omaxian/home-manifests/`. **After
+publishing a release, add its `omaxian-session` manifest there:**
+`dpkg-deb -x <deb> /tmp/x && python3 -I <update-home> --manifest /tmp/x/usr/share/omaxian/home-template > <version>.manifest`
 
 ## First boot
 

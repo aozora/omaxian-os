@@ -1,0 +1,4 @@
+# Omaxian OS: 4 GiB shader caches for Mesa and NVIDIA (the default of 1 GiB is
+# small for games). A value that is already set wins.
+export MESA_SHADER_CACHE_MAX_SIZE="${MESA_SHADER_CACHE_MAX_SIZE:-4G}"
+export __GL_SHADER_DISK_CACHE_SIZE="${__GL_SHADER_DISK_CACHE_SIZE:-4294967296}"

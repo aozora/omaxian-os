@@ -17,7 +17,7 @@ Description: generic command-line automation tool (ydotool, Omaxian build)
  ydotool 1.0.4 built from the upstream source (github.com/ReimuNotMoe/ydotool,
  pinned tag, commit and sha256): /usr/bin/ydotool and /usr/bin/ydotoold.
  Omaxian integration (sysvinit, X11/i3, no systemd user unit):
-  * /dev/uinput is group "input", mode 0660 (udev rule); uinput is loaded at
-    boot (modules-load.d); installed users are in the "input" group;
+  * the user of the active session gets /dev/uinput through elogind (udev
+    tag "uaccess"); uinput is loaded at boot.
   * ~/.local/bin/ydotoold -> /usr/bin/ydotoold and an i3 autostart line
     (~/.config/i3/config.d/50-ydotool.conf), seeded once per user.

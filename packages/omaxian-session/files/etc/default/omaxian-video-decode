@@ -1,0 +1,3 @@
+# Omaxian OS: flags for hardware video decode/encode (VA-API) in Chromium and
+# Brave. Empty the value to turn them off; brave://gpu shows the result.
+OMAXIAN_VIDEO_FLAGS="--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,AcceleratedVideoEncoder"
