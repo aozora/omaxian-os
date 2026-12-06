@@ -1,6 +1,6 @@
 # Omaxian OS 0.4.2 "Tato Shippuden" — package sources
 
-Generated 2026-12-05 19:23 CET for the image (dpkg set).
+Generated 2026-12-06 06:48 CET for the image (dpkg set).
 
 Origins were read from the rootfs apt lists under `/var/lib/apt/lists` (exact suite: excalibur, excalibur-updates, excalibur-security, excalibur-backports, plus third-party lists). The local build repo is recorded as `https://apt.omaxian.org` (that is the origin shipped in the image).
 

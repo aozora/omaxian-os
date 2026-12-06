@@ -113,7 +113,7 @@ tools/             qmon.py (QEMU monitor: screenshots/keys), prefetch-debs.sh, d
                    package-sources.sh (per-release package source list)
 payload/           (git-ignored) appimages/*.AppImage (ONLYOFFICE is required)
 ci/github/         GitHub Actions sketch
-docs/              signing-key.md, missing-packages.md, netinstall-TODO.md, voxtype.md,
+docs/              release-process.md (build, test, sign, publish), signing-key.md, missing-packages.md, netinstall-TODO.md, voxtype.md,
                    package-sources-<version>.md, test-report-*.md
 ```
 
