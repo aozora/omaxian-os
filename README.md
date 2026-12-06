@@ -95,8 +95,9 @@ config/            build.conf, apt sources/prefs/keys, package-lists/*.list,
 packages/          debian packaging of the Omaxian OS packages
   omaxian-base               apt sources/pins/keyrings, os defaults, groups
   omaxian-branding           Plymouth "omaxian", GRUB theme, LightDM gtk-greeter theme, wallpapers
-  omaxian-session            Omaxian v1.2.4 + Omarchy (vendored), session + home template
-                             (seeds all community-apps and community-plugins),
+  omaxian-session            Omaxian v1.3.3 + Omarchy (vendored), session + home template
+                             (seeds all community-apps and community-plugins);
+                             update-home keeps existing homes current at login,
                              default file manager / OmaView / OnlyOffice defaults
   omaxian-typecase           Typecase font canvas (pinned commit; needs chromium)
   rustic                     rustic backup tool (upstream binary; not in Excalibur)
