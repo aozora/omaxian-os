@@ -21,12 +21,19 @@ FORCE=0; [ "${1:-}" = --force ] && FORCE=1
 # existing ~/.config/user-dirs.dirs (a folder the user deleted is not recreated).
 command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1 || true
 if [ $FORCE -eq 0 ] && [ -x "$HOME/.local/share/omarchy/bin/omarchy-launch-shell" ] && [ -f "$HOME/.xsessionrc" ]; then
+	# after a package upgrade: bring the shell and apps nobody edited up to date
+	# (never settings); not in the live session, whose home is new
+	UPDATE=${OMAXIAN_UPDATE_HOME:-/usr/libexec/omaxian/update-home}
+	if [ -x "$UPDATE" ] && ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+		"$UPDATE" || true
+	fi
 	exit 0
 fi
 mkdir -p "$STATE"
 if [ $FORCE -eq 1 ]; then
 	[ -f "$HOME/.config/omarchy/shell.json" ] && cp -a "$HOME/.config/omarchy/shell.json" "$STATE/shell.json.keep"
 	cp -a "$TEMPLATE/." "$HOME/"
+	rm -f "$STATE/home-manifest" # describes the files just overwritten
 	[ -f "$STATE/shell.json.keep" ] && mv -f "$STATE/shell.json.keep" "$HOME/.config/omarchy/shell.json"
 else
 	cp -a -n "$TEMPLATE/." "$HOME/"

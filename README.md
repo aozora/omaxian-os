@@ -152,6 +152,16 @@ During the rootfs build that file is dpkg-diverted out of `sources.list.d`, so
 build-time apt only uses the local repo and the build mirror; `s_finalize`
 puts it back.
 
+## Upgrades and home folders
+
+The shell and community apps run from each user's home. At login after an
+upgrade, `/usr/libexec/omaxian/update-home` replaces the ones that are still as
+a release shipped them; it never writes settings (`update-home --dry-run` lists
+what it would do). It recognises releases by the manifests in
+`packages/omaxian-session/files/usr/share/omaxian/home-manifests/`. **After
+publishing a release, add its `omaxian-session` manifest there:**
+`dpkg-deb -x <deb> /tmp/x && python3 -I <update-home> --manifest /tmp/x/usr/share/omaxian/home-template > <version>.manifest`
+
 ## First boot
 
 - `omaxian-firstboot` (sysvinit, runs once, not in the live session): waits for

@@ -1,0 +1,251 @@
+#!/usr/bin/python3 -I
+"""Bring the Omaxian program files in a user's home up to the installed release.
+
+The shell and the community apps run from the home folder, which is seeded once.
+After a package upgrade this replaces the ones the user has not touched.
+
+  update-home [--dry-run]    update $HOME (omaxian-user-setup, at login)
+  update-home --manifest DIR print the manifest of a home template (package build)
+
+Rules:
+  * only the program paths below; never ~/.config, ~/.xsessionrc or any setting
+  * a file is replaced or removed only if it is exactly as a release shipped it
+  * one edited file keeps the whole shell (or app data folder) as it is
+  * a file the user deleted stays deleted
+  * nothing is written through a symlink the user put in the way
+  * replaced and removed files are kept in ~/.local/state/omaxian/home-backup
+"""
+import fcntl
+import hashlib
+import os
+import shutil
+import sys
+import time
+
+TEMPLATE = os.environ.get("OMAXIAN_HOME_TEMPLATE", "/usr/share/omaxian/home-template")
+MANIFESTS = os.environ.get("OMAXIAN_HOME_MANIFESTS", "/usr/share/omaxian/home-manifests")
+SHARE = ".local/share/"
+SHELL = SHARE + "omarchy"
+# folders whose files only make sense together
+GROUPS = [SHARE + d for d in ("omarchy", "omarchy-local-ai", "omarchy-meeting-recorder", "omamail", "folio")]
+SCOPE = [".local/bin"] + GROUPS + [SHARE + d for d in ("omaxian", "applications", "icons", "dbus-1", "xdg-desktop-portal")]
+SPARE = 200 * 1024 * 1024
+
+
+def in_scope(path):
+    parts = path.split("/")
+    if ".." in parts or "__pycache__" in parts or parts[-1] == "mimeinfo.cache":
+        return False
+    return any(path.startswith(root + "/") for root in SCOPE)
+
+
+def unit(path):
+    return next((g for g in GROUPS if path.startswith(g + "/")), path)
+
+
+def digest(path):
+    """'l:<target>', 'f:<sha256>', 'other', or None when nothing is there."""
+    if os.path.islink(path):
+        return "l:" + os.readlink(path)
+    if not os.path.lexists(path):
+        return None
+    if not os.path.isfile(path):
+        return "other"
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return "f:" + h.hexdigest()
+
+
+def scan(template):
+    found = {}
+    for top, dirs, files in os.walk(template):
+        for name in files + [d for d in dirs if os.path.islink(os.path.join(top, d))]:
+            full = os.path.join(top, name)
+            rel = os.path.relpath(full, template)
+            if in_scope(rel) and "\n" not in rel and "\t" not in rel:
+                found[rel] = digest(full)
+    return found
+
+
+def dump(manifest):
+    return "".join("%s\t%s\n" % (manifest[p], p) for p in sorted(manifest))
+
+
+def load(path):
+    manifest, header = {}, {}
+    with open(path, encoding="utf-8", errors="surrogateescape") as f:
+        for line in f.read().split("\n"):
+            if line.startswith("# "):
+                key, _, value = line[2:].partition(" ")
+                header[key] = value
+            elif "\t" in line:
+                value, rel = line.split("\t", 1)
+                if in_scope(rel):
+                    manifest[rel] = value
+    return manifest, header
+
+
+def linked_parent(home, rel):
+    parts = rel.split("/")[:-1]
+    return any(os.path.islink(os.path.join(home, *parts[: i + 1])) for i in range(len(parts)))
+
+
+def plan(home, new, origin, shipped):
+    """Return (actions {path: add|replace|remove}, kept, blocked units, record)."""
+    actions, kept, record = {}, set(), {}
+    for rel in sorted(set(new) | set(origin)):
+        want, was = new.get(rel), origin.get(rel)
+        have = "other" if linked_parent(home, rel) else digest(os.path.join(home, rel))
+        untouched = have is not None and (have == was or have in shipped.get(rel, ()))
+        if have == want:
+            if want is not None:
+                record[rel] = want
+            continue
+        if was is not None:
+            record[rel] = was  # stays the origin until something replaces it
+        if have is None:
+            if want is not None and was is None:
+                actions[rel] = "add"
+        elif want == was:
+            continue  # edited here, but this release did not change it
+        elif not untouched:
+            # a leftover the release dropped is the user's now; it blocks nothing
+            if want is not None:
+                kept.add(rel)
+        elif want is None:
+            actions[rel] = "remove"
+        else:
+            actions[rel] = "replace"
+    blocked = {unit(p) for p in kept if unit(p) != p}
+    if os.path.exists(os.path.join(home, SHELL, ".git")):
+        blocked.add(SHELL)  # a checkout: the user manages it
+    actions = {p: a for p, a in actions.items() if unit(p) not in blocked}
+    return actions, kept, blocked, record
+
+
+def stage(source, dest):
+    tmp = "%s.omx-new.%d" % (dest, os.getpid())
+    if os.path.islink(source):
+        os.symlink(os.readlink(source), tmp)
+    else:
+        shutil.copy2(source, tmp)
+        os.chmod(tmp, os.stat(tmp).st_mode | 0o200)
+    return tmp
+
+
+def preserve(path, copy):
+    os.makedirs(os.path.dirname(copy), exist_ok=True)
+    try:
+        os.link(path, copy, follow_symlinks=False)  # costs no space
+    except OSError:
+        shutil.copy2(path, copy, follow_symlinks=False)
+
+
+def apply(home, actions, backup):
+    writes = [p for p, a in actions.items() if a != "remove"]
+    size = sum(os.lstat(os.path.join(TEMPLATE, p)).st_size for p in writes)
+    if shutil.disk_usage(home).free < size + SPARE:
+        raise OSError("not enough free space for %d MB of updates" % (size >> 20))
+    staged = {}
+    try:
+        # copy everything first, so a failure leaves the old files in place
+        for rel in writes:
+            dest = os.path.join(home, rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            staged[rel] = stage(os.path.join(TEMPLATE, rel), dest)
+        for rel, action in actions.items():
+            if action != "add":
+                preserve(os.path.join(home, rel), os.path.join(backup, rel))
+        for rel, action in actions.items():
+            dest = os.path.join(home, rel)
+            if action == "remove":
+                os.remove(dest)
+            else:
+                os.replace(staged.pop(rel), dest)
+    finally:
+        for tmp in staged.values():
+            if os.path.lexists(tmp):
+                os.remove(tmp)
+
+
+def update(home, dry):
+    current = os.path.join(MANIFESTS, "current.manifest")
+    if not os.path.isfile(current) or not os.path.isdir(TEMPLATE):
+        return 0
+    with open(current, "rb") as f:
+        release = hashlib.sha256(f.read()).hexdigest()
+    state = os.path.join(home, ".local/state/omaxian")
+    saved = os.path.join(state, "home-manifest")
+    new = load(current)[0]
+    if not new:
+        return 0
+    record, header = load(saved) if os.path.isfile(saved) else ({}, {})
+    if header.get("applied") == release and not dry:
+        return 0
+    if not dry:  # a dry run writes nothing
+        os.makedirs(state, exist_ok=True)
+        lock = open(os.path.join(state, "home-update.lock"), "w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    releases = [load(os.path.join(MANIFESTS, n))[0] for n in sorted(os.listdir(MANIFESTS)) if n.endswith(".manifest")]
+    shipped = {}
+    for manifest in releases + [record]:
+        for rel, value in manifest.items():
+            shipped.setdefault(rel, set()).add(value)
+    if record:
+        origin = record
+    else:
+        # seeded before this record existed: the release this home resembles most
+        have = {p: digest(os.path.join(home, p)) for p in shipped}
+        origin = max(releases, key=lambda m: (sum(have.get(p) == v for p, v in m.items()), -len(m)))
+    actions, kept, blocked, after = plan(home, new, origin, shipped)
+    report = ["%s %s" % (a, p) for p, a in sorted(actions.items())]
+    report += ["kept (changed here) %s" % p for p in sorted(kept)]
+    report += ["not updated: %s" % u for u in sorted(blocked)]
+    if dry:
+        print("\n".join(report + ["%d changes, %d kept, %d folders not updated" % (len(actions), len(kept), len(blocked))]))
+        return 0
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    backups = os.path.join(state, "home-backup")
+    apply(home, actions, os.path.join(backups, stamp))
+    for rel, action in actions.items():
+        if action == "remove":
+            after.pop(rel, None)
+        else:
+            after[rel] = new[rel]
+    with open(saved + ".new", "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("# applied %s\n%s" % (release, dump(after)))
+    os.replace(saved + ".new", saved)
+    if report:
+        with open(os.path.join(state, "home-update.log"), "a", encoding="utf-8", errors="surrogateescape") as f:
+            f.write("== %s\n%s\n" % (stamp, "\n".join(report)))
+    # keep the two newest backups
+    if os.path.isdir(backups):
+        for old in sorted(os.listdir(backups))[:-2]:
+            shutil.rmtree(os.path.join(backups, old), ignore_errors=True)
+    return 0
+
+
+def main(argv):
+    if len(argv) == 2 and argv[0] == "--manifest":
+        sys.stdout.write(dump(scan(argv[1])))
+        return 0
+    if argv not in ([], ["--dry-run"]):
+        sys.exit(__doc__)
+    home = os.environ.get("HOME", "")
+    if os.getuid() == 0 or not os.path.isdir(home):
+        return 0
+    try:
+        return update(home, bool(argv))
+    except OSError as e:
+        print("update-home: %s" % e, file=sys.stderr)
+        state = os.path.join(home, ".local/state/omaxian")
+        if os.path.isdir(state):
+            with open(os.path.join(state, "home-update.log"), "a") as f:
+                f.write("%s failed, will retry at the next login: %s\n" % (time.strftime("%Y%m%d-%H%M%S"), e))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
