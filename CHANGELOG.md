@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2 "Tato Shippuden" (unreleased)
+## 0.4.2 "Tato Shippuden" (2026-12-06)
 
 - **Upgrades now update existing users too.** At the next login the shell and
   the bundled apps in each home folder are brought up to date. Settings are never
