@@ -13,7 +13,7 @@
       "title": "Voice dictation (VoxType)",
       "text": "1. Download a speech model once (base.en is about 142 MB; needs internet).\n2. Press Super+Ctrl+V to start recording and again to stop.\n3. Paste the text with Ctrl+V (Shift+Insert in terminals).\nSystems upgraded from 0.4.0: first add Voice dictation under Add optional apps.",
       "buttons": [
-        { "label": "Choose a speech model", "command": "omarchy-launch-tui sh -c 'voxtype setup model; echo; echo \"Press Super+Ctrl+V to dictate. Enter closes this window.\"; read -r _'" }
+        { "label": "Choose a speech model", "command": "omarchy-launch-tui sh -c 'command -v voxtype >/dev/null || { echo \"VoxType is not installed yet. Installing it (needs internet and your password).\"; omaxian-optional install voice-voxtype; }; if command -v voxtype >/dev/null; then voxtype setup model; fi; echo; echo \"Press Super+Ctrl+V to dictate. Enter closes this window.\"; read -r _'" }
       ]
     },
     {
