@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.4.3 "Tato Shippuden" (unreleased)
+## 0.4.3 "Tato Shippuden" (2026-12-14)
+
+ISO and checksums: https://download.omaxian.org/releases/0.4.3/
 
 - Omaxian shell **v1.3.5**, synced to **Omarchy 4.6.1**. New community app
   **omazed** (Zed theme sync); omarchy-local-ai **0.25.0**, disktree **1.6.0**,
