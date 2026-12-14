@@ -1,3 +1,11 @@
+omaxian-firstboot (0.4.3) excalibur; urgency=medium
+
+  * omaxian-tool: optional Wine (WineHQ stable) and developer tools (Go, nvm
+    with Node.js LTS, pnpm, Bun), picked in the installer or in
+    omaxian-optional.
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 13 Dec 2026 12:00:00 +0100
+
 omaxian-firstboot (0.4.1) excalibur; urgency=medium
 
   * Fix: "Add optional apps" closed its terminal at once

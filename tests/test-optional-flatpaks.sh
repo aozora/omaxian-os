@@ -33,7 +33,7 @@ text=open(sys.argv[1]).read()
 assert "post-install" not in text and "pre-install" not in text
 assert "telegram-desktop" not in text
 PY
-n=$(grep -c '^    - name: "' $T/ni.conf); [ "$n" = 8 ] && ok "netinstall: 8 groups (base; Telegram and Discord share Internet applications)" || bad "groups: $n"
+n=$(grep -c '^    - name: "' $T/ni.conf); [ "$n" = 10 ] && ok "netinstall: 10 groups (base; Telegram and Discord share Internet applications)" || bad "groups: $n"
 # 4 optional-flatpaks.list for omaxian-firstboot
 bash scripts/gen-netinstall.sh --optional-flatpaks $G config/optional-groups-extra.list $T/of.list
 [ "$(grep -v '^#' $T/of.list | tr '\n' ' ')" = "chat-telegram|org.telegram.desktop chat-discord|com.discordapp.Discord share-packet|io.github.nozwock.Packet gearlever|it.mijorus.gearlever " ] && ok "optional-flatpaks.list: Telegram, Discord, Packet, Gear Lever" || { bad "optional-flatpaks.list"; cat $T/of.list; }

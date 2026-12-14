@@ -81,15 +81,21 @@ run_user() { # $1 = shell command
 }
 
 # --- 1. fetch + verify every pinned tarball ---
-# disktree 1.5.0 publishes no binary. It is compiled on the image host
+# disktree 1.6.0 publishes no binary. It is compiled on the image host
 # (scripts/prebuild-disktree.sh) and the binary is what the image ships.
 # Every other app still requires a sha256 pin. The device never compiles.
 mget() { awk -F= -v k="$2" '$1 == k { sub(/^[^=]*=/, ""); print; exit }' "$1"; }
 mkdir -p "$DL" "$CACHE/shim"
 : > "$CACHE/shim/urls"
 HOST_DISKTREE=0
+# apps that are only scripts from the vendored shell: nothing to download or pin
+SCRIPT_ONLY=" omazed "
 for a in "${APPS_LIST[@]}"; do
 	m="$APPS/$a/.omaxian-prebuilt"
+	if [[ $SCRIPT_ONLY == *" $a "* ]] && [ ! -f "$m" ]; then
+		msg "community-apps: $a is scripts only (no binary)"
+		continue
+	fi
 	if [ "$a" = disktree ] && [ ! -f "$m" ]; then
 		HOST_DISKTREE=1
 		msg "community-apps: disktree has no upstream binary; it will be built on this host"
@@ -175,9 +181,16 @@ for a in "${APPS_LIST[@]}"; do
 	# omamail's installer also adds a bar widget to ~/.config/omarchy/plugins;
 	# the home template enables no plugins, so the image ships the app only.
 	extra=; [ "$a" != omamail ] || extra=--no-plugin
+	# "omazed setup" writes hooks and Zed's config into the home; Zed is not
+	# shipped, so the user runs it after installing Zed.
+	[ "$a" != omazed ] || extra=--no-setup
 	run_user "cd $(printf %q "$dir") && env -i PATH=$(printf %q "$path") HOME=$(printf %q "$OUT") USER=$who LANG=C.UTF-8 TMPDIR=${TMPDIR:-/tmp} bash ./install.sh --skip-apt $extra" \
 		> "$log" 2>&1 \
 		|| { cat "$log"; die "$a install.sh failed (a source-build fallback fails here by design)"; }
+	if [[ $SCRIPT_ONLY == *" $a "* ]]; then
+		BUILT+=("$a")
+		continue
+	fi
 	if ! grep -q '^>> sha256 ok' "$log" || grep -qiE 'building from source|cmake --build|cargo build|>> bin/build|blocked \(pinned' "$log"; then
 		cat "$log"; die "community-apps: $a did not install its pinned pre-built binary"
 	fi

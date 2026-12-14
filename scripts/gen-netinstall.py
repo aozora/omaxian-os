@@ -64,7 +64,8 @@ def read_groups(paths):
 
 
 def markers_for(row):
-    return ["omaxian-pick:flatpak:" + f for f in row["fps"]]
+    # "tool:<id>" entries go to omaxian-tool; everything else is a Flatpak
+    return ["omaxian-pick:" + (f if f.startswith("tool:") else "flatpak:" + f) for f in row["fps"]]
 
 
 def yaml_str(s):
@@ -83,7 +84,10 @@ def emit_packages(lines, indent, packages):
             lines.append(pad + "  - " + pkg)
 
 
-def emit_hidden_markers(lines, indent, selected, markers):
+def emit_hidden_markers(lines, indent, markers):
+    # A hidden entry keeps its own checked state (Calamares does not tick it
+    # with its parent) and counts only if the visible parent is ticked: it must
+    # always be selected, or ticking the parent records nothing.
     if not markers:
         return
     pad = " " * indent
@@ -92,7 +96,7 @@ def emit_hidden_markers(lines, indent, selected, markers):
         sub = " " * (indent + 2)
         lines.append(sub + "- name: " + yaml_str(marker))
         lines.append(sub + "  description: " + yaml_str("recorded by the installer; not shown"))
-        lines.append(sub + "  selected: " + selected)
+        lines.append(sub + "  selected: true")
         lines.append(sub + "  critical: false")
         lines.append(sub + "  hidden: true")
         emit_packages(lines, indent + 4, [marker])
@@ -108,7 +112,7 @@ def emit_visible(lines, indent, name, desc, selected, apt, markers, extra_keys=(
     for key, val in extra_keys:
         lines.append(pad + "  " + key + ": " + val)
     emit_packages(lines, indent + 2, apt)
-    emit_hidden_markers(lines, indent + 2, selected, markers)
+    emit_hidden_markers(lines, indent + 2, markers)
 
 
 def emit_row(lines, indent, row):

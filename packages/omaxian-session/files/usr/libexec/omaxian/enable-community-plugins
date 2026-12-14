@@ -34,7 +34,6 @@ def copy_tree(src, dst):
 
 def enable(home, src_root, ids):
     dst_root = os.path.join(home, ".config", "omarchy", "plugins")
-    os.makedirs(dst_root, exist_ok=True)
     shell_path = os.path.join(home, ".config", "omarchy", "shell.json")
     if not os.path.isfile(shell_path):
         alt = os.path.join(home, ".local", "share", "omarchy", "shell.json")
@@ -42,7 +41,10 @@ def enable(home, src_root, ids):
             os.makedirs(os.path.dirname(shell_path), exist_ok=True)
             shutil.copy(alt, shell_path)
         else:
+            # not seeded yet: create nothing. The installer runs this as root,
+            # and a root-owned ~/.config/omarchy would block the first login seed
             return False
+    os.makedirs(dst_root, exist_ok=True)
     with open(shell_path, encoding="utf-8") as fh:
         shell = json.load(fh)
     layout = shell.setdefault("bar", {}).setdefault("layout", {})

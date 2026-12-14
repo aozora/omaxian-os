@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build disktree 1.5.0 on the image host. Upstream publishes no binary for
+# Build disktree 1.6.0 on the image host. Upstream publishes no binary for
 # this pin (community-apps/disktree/.omaxian-upstream-commit). The result is
 # installed into a home prefix the same way install.sh's prebuilt path would
 # (binary, desktop, icon). The installed system never runs cargo or make.
@@ -18,10 +18,10 @@ HOME_OUT=${2:?home prefix}
 [ -f "$SRC/Cargo.toml" ] || die "not a disktree tree: $SRC"
 [ ! -f "$SRC/.omaxian-prebuilt" ] || die "disktree has an upstream pin; do not host-build it"
 ver=$(sed -n 's/^version = "\(.*\)"/\1/p' "$SRC/Cargo.toml" | head -1)
-[ "$ver" = "1.5.0" ] || die "disktree Cargo.toml version is ${ver:-missing}, need 1.5.0"
+[ "$ver" = "1.6.0" ] || die "disktree Cargo.toml version is ${ver:-missing}, need 1.6.0"
 commit=$(tr -d '[:space:]' < "$SRC/.omaxian-upstream-commit")
-[ "$commit" = "73bdbb305d86dc7dbea60041c0df7e6963903790" ] \
-	|| die "disktree upstream commit is ${commit:-missing}, need 73bdbb305d86dc7dbea60041c0df7e6963903790"
+[ "$commit" = "a1d24b2bf3b225e26903838e8ca898f7885b5b83" ] \
+	|| die "disktree upstream commit is ${commit:-missing}, need a1d24b2bf3b225e26903838e8ca898f7885b5b83"
 bindir="$HOME_OUT/.local/bin"
 appdir="$HOME_OUT/.local/share/applications"
 icondir="$HOME_OUT/.local/share/icons/hicolor/scalable/apps"

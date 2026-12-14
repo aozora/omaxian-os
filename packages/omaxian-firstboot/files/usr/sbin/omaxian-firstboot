@@ -122,6 +122,13 @@ if [ $NET = 1 ] && command -v flatpak >/dev/null; then
 	flatpak update --system -y --noninteractive || true
 fi
 
+# Wine and Developer Tools picked in the installer (omaxian-tool; a tool that
+# is already installed is skipped, so a failed one is retried at the next boot)
+if [ -s "$STATE/optional-tools.list" ]; then
+	mapfile -t tools < <(grep -E '^[a-z]+$' "$STATE/optional-tools.list")
+	[ ${#tools[@]} -eq 0 ] || "$FB/usr/sbin/omaxian-tool" install "${tools[@]}" || rc=1
+fi
+
 # 2. Fresh AppImages into the system cache; users integrate them at login
 [ $NET = 1 ] && { /usr/bin/omaxian-appimage-fetch "$CACHE" || rc=1; }
 

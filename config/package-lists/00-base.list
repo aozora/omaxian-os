@@ -45,6 +45,17 @@ firmware-intel-sound
 firmware-cirrus
 firmware-sof-signed
 alsa-ucm-conf
+# Wi-Fi/Bluetooth: MediaTek, Qualcomm Atheros, Broadcom, and older Marvell
+# (some Surface models). Not firmware-ipw2x00: it stops at a license prompt.
+firmware-mediatek
+firmware-atheros
+firmware-brcm80211
+firmware-libertas
+# NVIDIA firmware for the nouveau driver
+firmware-nvidia-graphics
+# CPU microcode (early initramfs; MODULES=most includes every supported CPU)
+intel-microcode
+amd64-microcode
 # boot (both firmwares; Calamares runs grub-install for the booted one)
 grub2-common
 grub-pc-bin
@@ -78,6 +89,10 @@ open-vm-tools
 # driverless USB printers/scanners (IPP-over-USB, eSCL/WSD)
 ipp-usb
 sane-airscan
+# printer drivers for models that are not driverless (HP: hplip, 40-user.list)
+printer-driver-gutenprint
+printer-driver-brlaser
+printer-driver-escpr
 # network
 network-manager
 network-manager-gnome

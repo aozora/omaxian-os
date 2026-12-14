@@ -1,0 +1,146 @@
+#!/bin/bash
+# Optional tools that are not Devuan packages: picked on the installer's
+# "Applications" page (Wine; Developer Tools) or later with omaxian-optional.
+#   omaxian-tool select ID...   record the pick (first boot installs it)
+#   omaxian-tool install ID...  install now (root)
+#   omaxian-tool status ID      exit 0 when installed
+# IDs: wine go nvm pnpm bun
+#   wine   WineHQ stable from dl.winehq.org (adds the i386 architecture)
+#   go     latest stable release from go.dev, in /usr/local/go
+#   nvm    latest nvm, plus the current Node.js LTS  (per user)
+#   pnpm   latest, standalone installer from get.pnpm.io  (per user)
+#   bun    latest, installer from bun.sh  (per user)
+# Per-user tools go to OMAXIAN_TOOL_USER, else the user behind sudo/pkexec,
+# else the first regular user (the one the installer created).
+set -euo pipefail
+FB=${OMAXIAN_FB_ROOT:-}   # path prefix for tests only
+LIST=$FB/var/lib/omaxian/optional-tools.list
+KEY=$FB/usr/share/keyrings/winehq-archive.asc
+SOURCES=$FB/etc/apt/sources.list.d/winehq.sources
+GOROOT_DIR=$FB/usr/local/go
+ALL="wine go nvm pnpm bun"
+
+die() { echo "omaxian-tool: $*" >&2; exit 1; }
+known() { case " $ALL " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+fetch() { curl -fsSL --retry 3 --connect-timeout 20 "$@"; }
+
+tool_user() {
+	local u=${OMAXIAN_TOOL_USER:-}
+	[ -n "$u" ] || u=${SUDO_USER:-}
+	[ -n "$u" ] || { [ -z "${PKEXEC_UID:-}" ] || u=$(id -nu "$PKEXEC_UID"); }
+	if [ -z "$u" ] || [ "$u" = root ]; then
+		u=$(getent passwd | awk -F: '$3>=1000 && $3<60000 && $7 !~ /(nologin|false)$/ {print $3" "$1}' | sort -n | awk 'NR==1{print $2}')
+	fi
+	[ -n "$u" ] || die "no regular user to install for"
+	echo "$u"
+}
+user_home() { getent passwd "$1" | cut -d: -f6; }
+as_user() { # user command...
+	local u=$1 h; shift; h=$(user_home "$u")
+	if [ "$(id -un)" = "$u" ]; then env HOME="$h" SHELL=/bin/bash "$@"
+	else (cd "$h" && runuser -u "$u" -- env -i HOME="$h" USER="$u" LOGNAME="$u" SHELL=/bin/bash \
+		PATH=/usr/local/bin:/usr/bin:/bin LANG="${LANG:-C.UTF-8}" TERM=dumb "$@"); fi
+}
+# download an installer completely before running it, then run it as the user
+run_installer() { # user url interpreter [VAR=value...]
+	local u=$1 url=$2 sh=$3 f rc=0; shift 3
+	f=$(mktemp); fetch -o "$f" "$url" || { rm -f "$f"; return 1; }
+	chmod 0644 "$f"
+	as_user "$u" env "$@" "$sh" "$f" || rc=$?
+	rm -f "$f"; return $rc
+}
+
+wine_installed() { [ "$(dpkg-query -W -f '${db:Status-Status}' winehq-stable 2>/dev/null)" = installed ]; }
+install_wine() {
+	[ -r "$KEY" ] || die "WineHQ key missing: $KEY"
+	mkdir -p "${SOURCES%/*}"
+	cat > "$SOURCES" <<-EOF
+		# Added by omaxian-tool (optional Wine)
+		Types: deb
+		URIs: https://dl.winehq.org/wine-builds/debian
+		Suites: trixie
+		Components: main
+		Architectures: amd64 i386
+		Signed-By: ${KEY#"$FB"}
+	EOF
+	dpkg --add-architecture i386
+	export DEBIAN_FRONTEND=noninteractive
+	apt-get update || echo "!! apt-get update reported errors (continuing)"
+	# sane-airscan has no co-installable i386 build: without naming the 64-bit
+	# one, apt swaps it for the 32-bit one. --no-remove: never uninstall anything.
+	local keep=()
+	[ "$(dpkg-query -W -f '${db:Status-Status}' sane-airscan 2>/dev/null)" != installed ] || keep=(sane-airscan:amd64)
+	apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+		install --no-remove --install-recommends winehq-stable "${keep[@]}"
+}
+
+go_installed() { [ -x "$GOROOT_DIR/bin/go" ]; }
+install_go() {
+	local file sha t
+	read -r file sha < <(fetch 'https://go.dev/dl/?mode=json' | jq -r \
+		'[.[] | select(.stable)][0].files[] | select(.os=="linux" and .arch=="amd64" and .kind=="archive") | "\(.filename) \(.sha256)"')
+	[[ $file =~ ^go[0-9.]+\.linux-amd64\.tar\.gz$ && $sha =~ ^[0-9a-f]{64}$ ]] || die "go.dev: unexpected release data"
+	mkdir -p "$FB/usr/local/bin" "$FB/etc/profile.d"
+	t=$(mktemp -d "$FB/usr/local/.go.XXXXXX")
+	if ! { fetch -o "$t/$file" "https://go.dev/dl/$file" && echo "$sha  $t/$file" | sha256sum -c --status \
+		&& tar -C "$t" --no-same-owner -xzf "$t/$file"; }; then
+		rm -rf "$t"; die "go: download or checksum failed"
+	fi
+	rm -rf "$GOROOT_DIR"; mv "$t/go" "$GOROOT_DIR"; rm -rf "$t"
+	chmod 0755 "$GOROOT_DIR"
+	ln -sfn /usr/local/go/bin/go "$FB/usr/local/bin/go"
+	ln -sfn /usr/local/go/bin/gofmt "$FB/usr/local/bin/gofmt"
+	# programs built with "go install" land in ~/go/bin
+	echo 'PATH="$PATH:$HOME/go/bin"' > "$FB/etc/profile.d/omaxian-go.sh"
+}
+
+nvm_installed() { compgen -G "$(user_home "$(tool_user)")/.nvm/versions/node/*/bin/node" >/dev/null; }
+install_nvm() {
+	local u h tag
+	u=$(tool_user); h=$(user_home "$u")
+	tag=$(fetch -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest); tag=${tag##*/}
+	[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "nvm: cannot tell the latest release"
+	as_user "$u" touch "$h/.bashrc"
+	run_installer "$u" "https://raw.githubusercontent.com/nvm-sh/nvm/$tag/install.sh" bash "PROFILE=$h/.bashrc"
+	as_user "$u" bash -c '. "$HOME/.nvm/nvm.sh" && nvm install --lts'
+}
+
+pnpm_installed() {
+	local d; d=$(user_home "$(tool_user)")/.local/share/pnpm
+	[ -x "$d/pnpm" ] || [ -x "$d/bin/pnpm" ]
+}
+install_pnpm() {
+	local u; u=$(tool_user)
+	as_user "$u" touch "$(user_home "$u")/.bashrc"
+	run_installer "$u" https://get.pnpm.io/install.sh sh
+}
+
+bun_installed() { [ -x "$(user_home "$(tool_user)")/.bun/bin/bun" ]; }
+install_bun() {
+	local u; u=$(tool_user)
+	as_user "$u" touch "$(user_home "$u")/.bashrc"
+	run_installer "$u" https://bun.sh/install bash
+}
+
+cmd=${1:-}; [ $# -gt 0 ] && shift
+[ $# -gt 0 ] || die "usage: omaxian-tool select|install|status ID... (IDs: $ALL)"
+for id in "$@"; do known "$id" || die "unknown id: $id (IDs: $ALL)"; done
+case $cmd in
+select)
+	mkdir -p "${LIST%/*}"; touch "$LIST"
+	for id in "$@"; do grep -qx "$id" "$LIST" || echo "$id" >> "$LIST"; done ;;
+status) "${1}_installed" ;;
+install)
+	[ -n "$FB" ] || [ "$(id -u)" = 0 ] || die "install needs root"
+	rc=0
+	for id in "$@"; do
+		if "${id}_installed"; then echo "== $id: already installed"; continue; fi
+		echo "== $id: installing"
+		# a subshell, so one failure does not stop the others; set -e stays on
+		# inside it (it would be off in an "if" or "||" list)
+		set +e; (set -e; "install_$id"); r=$?; set -e
+		[ $r = 0 ] || { echo "!! $id failed"; rc=1; }
+	done
+	exit $rc ;;
+*) die "unknown command: $cmd" ;;
+esac

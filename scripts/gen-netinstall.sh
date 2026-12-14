@@ -17,7 +17,7 @@ if [ "${1:-}" = --optional-flatpaks ]; then
 	shift; out=${*: -1}; set -- "${@:1:$#-1}"
 	{ echo "# GENERATED from config/optional-groups.list (field 6) by scripts/gen-netinstall.sh"
 	  grep -hvE '^\s*(#|$)' "$@" | while IFS='|' read -r id name desc sel pkgs fps parent; do
-		for f in $fps; do echo "$id|$f"; done; done; } > "$out"
+		for f in $fps; do case $f in tool:*) ;; *) echo "$id|$f" ;; esac; done; done; } > "$out"
 	exit 0
 fi
 exec python3 "$(dirname "$0")/gen-netinstall.py" "$@"

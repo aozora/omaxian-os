@@ -12,6 +12,7 @@ Rules:
   * a file is replaced or removed only if it is exactly as a release shipped it
   * one edited file keeps the whole shell (or app data folder) as it is
   * a file the user deleted stays deleted
+  * a retired file (no longer shipped, but possibly in use) is never removed
   * nothing is written through a symlink the user put in the way
   * replaced and removed files are kept in ~/.local/state/omaxian/home-backup
 """
@@ -30,6 +31,9 @@ SHELL = SHARE + "omarchy"
 GROUPS = [SHARE + d for d in ("omarchy", "omarchy-local-ai", "omarchy-meeting-recorder", "omamail", "folio")]
 SCOPE = [".local/bin"] + GROUPS + [SHARE + d for d in ("omaxian", "applications", "icons", "dbus-1", "xdg-desktop-portal")]
 SPARE = 200 * 1024 * 1024
+# The sysstats bar widget left the image in 0.4.3; a bar layout may still use it.
+RETIRED = {SHELL + "/shell/" + f for f in (
+    "plugins/bar/widgets/SysStats.qml", "plugins/bar/widgets/SysStats.manifest.json", "scripts/gpu.sh")}
 
 
 def in_scope(path):
@@ -115,7 +119,8 @@ def plan(home, new, origin, shipped):
             if want is not None:
                 kept.add(rel)
         elif want is None:
-            actions[rel] = "remove"
+            if rel not in RETIRED:
+                actions[rel] = "remove"
         else:
             actions[rel] = "replace"
     blocked = {unit(p) for p in kept if unit(p) != p}

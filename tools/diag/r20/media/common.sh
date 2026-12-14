@@ -130,7 +130,7 @@ c_v040() {
 		&& echo ELOGIND_PASS || echo ELOGIND_FAIL
 	grep -qx 'omakeepick 0.1.10' /usr/share/omaxian/prebuilt-versions && echo OMAKEEPICK_VER_PASS || echo OMAKEEPICK_VER_FAIL
 	grep -qx 'omarchy-local-ai 0.18.0' /usr/share/omaxian/prebuilt-versions && echo LOCAL_AI_VER_PASS || echo LOCAL_AI_VER_FAIL
-	grep -qx 'disktree 1.5.0' /usr/share/omaxian/prebuilt-versions && echo DISKTREE_VER_PASS || echo DISKTREE_VER_FAIL
+	grep -qx 'disktree 1.6.0' /usr/share/omaxian/prebuilt-versions && echo DISKTREE_VER_PASS || echo DISKTREE_VER_FAIL
 	grep -qx 'omawrite 0.7.8' /usr/share/omaxian/prebuilt-versions && echo OMAWRITE_VER_PASS || echo OMAWRITE_VER_FAIL
 	grep -q 'apps-aa86863 omarchy-local-ai' /usr/share/omaxian/prebuilt-versions && echo APPS_AA86863_PASS || echo APPS_AA86863_FAIL
 	grep -q '9d2364bef7c1923ae7c614511f38745ee81e4ed8' /usr/share/omaxian/prebuilt-versions && echo SHELL_COMMIT_PASS || echo SHELL_COMMIT_FAIL

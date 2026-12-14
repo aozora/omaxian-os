@@ -33,3 +33,14 @@ Pin-Priority: 600
 Package: firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-amd-graphics firmware-nvidia-graphics firmware-intel-graphics firmware-intel-misc firmware-intel-sound firmware-iwlwifi firmware-realtek firmware-mediatek firmware-atheros firmware-brcm80211 firmware-cirrus firmware-libertas firmware-ti-connectivity firmware-ipw2x00 firmware-samsung firmware-siano firmware-ivtv firmware-bnx2 firmware-bnx2x firmware-cavium firmware-myricom firmware-netronome firmware-netxen firmware-qlogic firmware-marvell-prestera firmware-qcom-soc
 Pin: release n=excalibur-backports
 Pin-Priority: 600
+
+# A pin without an architecture applies to amd64 only. The same libraries for
+# i386 (Wine, Steam) must come from backports too, or they cannot be installed
+# next to the 64-bit ones.
+Package: pipewire:i386 pipewire-*:i386 libpipewire-*:i386 libspa-*:i386 gstreamer1.0-pipewire:i386 wireplumber:i386 wireplumber-*:i386 libwireplumber-*:i386 gir1.2-wp-*:i386
+Pin: release n=excalibur-backports
+Pin-Priority: 600
+
+Package: mesa-*:i386 libgl1-mesa-dri:i386 libglx-mesa0:i386 libegl-mesa0:i386 libgbm1:i386 libgbm-dev:i386 libosmesa6:i386 libxatracker2:i386 libd3dadapter9-mesa:i386 libdrm*:i386 libwayland-*:i386 libgallium*:i386
+Pin: release n=excalibur-backports
+Pin-Priority: 600

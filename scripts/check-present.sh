@@ -17,7 +17,7 @@ R=$1
 # Every community app seeded into the home template (0.3). Same set as
 # tools/diag/r19/media/common.sh. omarchy-local-ai is an engine with no
 # .desktop (the live checks report DESKTOP_SKIP).
-APPS="aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omamail omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite plain signed"
+APPS="aether cards checkmate disktree fantasi flowtunes folio hype monologue omacalc omacut omamail omarchy-local-ai omarchy-meeting-recorder omareel omaview omawrite omazed plain signed"
 
 missing=()
 # miss <id> [detail]
@@ -181,12 +181,21 @@ for a in $APPS; do
 	want_exec "/usr/share/omaxian/home-template/.local/bin/$b"
 	# omarchy-local-ai is an engine: the session seeds the binary and leaves
 	# it off the menu (no .desktop).
-	[ "$a" = omarchy-local-ai ] && continue
+	# omazed is a theme sync for Zed: scripts only
+	[ "$a" = omarchy-local-ai ] || [ "$a" = omazed ] && continue
 	want_any_glob "/usr/share/omaxian/home-template/.local/share/applications/*${a}*.desktop" \
 		"desktop entry for $a"
 done
 
-# --- 0.4.2 "Tato Shippuden"
+# --- 0.4.3 "Tato Shippuden"
+want_exec /usr/sbin/omaxian-tool
+want_file /usr/share/keyrings/winehq-archive.asc
+want_grep /etc/calamares/modules/netinstall.conf 'omaxian-pick:tool:wine' "installer Wine entry"
+want_grep /etc/calamares/modules/netinstall.conf 'Developer Tools' "installer Developer Tools section"
+for f in /usr/bin/feh /usr/share/omaxian/home-template/.local/share/omarchy/shell/plugins/bar/widgets/SysStats.qml; do
+	[ ! -e "$R$f" ] || miss "$f" "should not be shipped"
+done
+want_grep /usr/share/omaxian/home-template/.local/share/omarchy/bin/omarchy-theme-set 'hsetroot -cover "\$bg"' "theme background without feh"
 want_file /etc/NetworkManager/conf.d/wifi-powersave-off.conf
 if [ -f "$R/etc/NetworkManager/conf.d/wifi-powersave-off.conf" ]; then
 	printf '%s\n' '[connection]' 'wifi.powersave = 2' \
@@ -197,11 +206,11 @@ want_file /etc/elogind/logind.conf.d/omaxian.conf
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^\[Login\]$' "elogind [Login]"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^IdleAction=ignore$' "elogind IdleAction"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^HandleLidSwitchExternalPower=ignore$' "elogind lid switch"
-want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.2"' "os-release VERSION_ID 0.4.2"
+want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.3"' "os-release VERSION_ID 0.4.3"
 want_grep /usr/lib/os-release 'VERSION_CODENAME=tato-shippuden' "os-release codename"
 want_grep /usr/lib/os-release 'Tato Shippuden' "os-release codename spelling"
-want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.3"' "omaxian-release shell v1.3.3"
-want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.2"' "omaxian-release VERSION_ID"
+want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.5"' "omaxian-release shell v1.3.5"
+want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.3"' "omaxian-release VERSION_ID"
 want_exec /etc/init.d/omaxian-zram
 want_file /etc/modules-load.d/omaxian-ntsync.conf
 want_file /usr/lib/sysctl.d/99-omaxian-memory.conf
@@ -221,14 +230,14 @@ want_grep /etc/calamares/settings.conf 'netinstall@plugins' "Calamares community
 want_file /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py
 want_grep /usr/share/omaxian/apt-architectures 'Architectures:.*\<all\>' "apt repo publishes architecture all"
 want_grep /usr/share/omaxian/prebuilt-versions '^omakeepick 0\.1\.10$' "OmaKeePick 0.1.10"
-want_grep /usr/share/omaxian/prebuilt-versions '^omarchy-local-ai 0\.22\.0$' "omarchy-local-ai 0.22.0"
-want_grep /usr/share/omaxian/prebuilt-versions '^disktree 1\.5\.0$' "disktree 1.5.0 host-built"
+want_grep /usr/share/omaxian/prebuilt-versions '^omarchy-local-ai 0\.25\.0$' "omarchy-local-ai 0.25.0"
+want_grep /usr/share/omaxian/prebuilt-versions '^disktree 1\.6\.0$' "disktree 1.6.0 host-built"
 want_grep /usr/share/omaxian/prebuilt-versions '^omawrite 0\.7\.9$' "omawrite 0.7.9"
-want_grep /usr/share/omaxian/prebuilt-versions '^omamail 0\.15\.1$' "omamail 0.15.1"
+want_grep /usr/share/omaxian/prebuilt-versions '^omamail 0\.15\.2$' "omamail 0.15.2"
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-edd1897 ' "apps-edd1897 release"
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-aa86863 ' "apps-aa86863 release"
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-71581d4 ' "apps-71581d4 release"
-want_grep /usr/share/omaxian/prebuilt-versions 'shell-commit d925ae1c46b9a058855838b0b38025a34e18ce40' "shell commit"
+want_grep /usr/share/omaxian/prebuilt-versions 'shell-commit 6d1fa63f7d3b22cbdf198c9a0fc2e128f11b59cf' "shell commit"
 want_exec /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
 want_grep /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd' "OmaKeePick installer does not compile"
 want_pkg heif-thumbnailer
