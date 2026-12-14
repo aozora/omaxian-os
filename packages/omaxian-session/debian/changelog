@@ -1,3 +1,16 @@
+omaxian-session (1.3.5-1) excalibur; urgency=medium
+
+  * Omaxian shell v1.3.5, synced to Omarchy 4.6.1. Community apps: new omazed,
+    omarchy-local-ai 0.25.0, disktree 1.6.0, Omamail 0.15.2, Folio 0.8.7.
+  * The deprecated sysstats bar widget is no longer shipped; homes that have it
+    keep it.
+  * Drop the feh dependency; omarchy-theme-set paints the background with
+    hsetroot.
+  * enable-community-plugins: create nothing in a home that is not set up
+    yet (the installer left a root-owned ~/.config/omarchy).
+
+ -- Omaxian OS <dev@omaxian.org>  Sun, 13 Dec 2026 12:00:00 +0100
+
 omaxian-session (1.3.3-1) excalibur; urgency=medium
 
   * Upgrades now reach existing users: at login, update-home replaces the

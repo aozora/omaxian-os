@@ -6,6 +6,7 @@
 # (scripts/gen-netinstall.sh):
 #     omaxian-pick:flatpak:<app-id>    optional Flatpak (e.g. Telegram)
 #     omaxian-pick:appimage:<id>       "Extra apps (downloaded after install)"
+#     omaxian-pick:tool:<id>           Wine, Developer Tools (omaxian-tool)
 # This job records the selected markers in the target
 #     /var/lib/omaxian/optional-flatpaks.list
 #     /var/lib/omaxian/optional-appimages.list
@@ -22,6 +23,7 @@ KINDS = {
     "flatpak": "optional-flatpaks.list",
     "appimage": "optional-appimages.list",
     "plugin": "community-plugins.list",
+    "tool": "optional-tools.list",
 }
 ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 

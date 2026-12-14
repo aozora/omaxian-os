@@ -10,6 +10,12 @@ Rules-Requires-Root: no
 Package: omaxian-base
 Architecture: all
 Depends: ${misc:Depends}, nexussfan-archive-keyring, sysvinit-core, eudev, elogind, libpam-elogind, ca-certificates
+# Hardware support added after 0.4.2. Also listed in 00-base.list for the ISO;
+# Recommends brings it to installed systems on upgrade and stays removable.
+Recommends: firmware-mediatek, firmware-atheros, firmware-brcm80211,
+ firmware-libertas, firmware-nvidia-graphics,
+ intel-microcode, amd64-microcode, printer-driver-gutenprint,
+ printer-driver-brlaser, printer-driver-escpr
 Description: Omaxian OS base configuration
  Apt sources (Devuan Excalibur + backports, XLibre, apt.omaxian.org),
  apt pinning (backports kernel/PipeWire/Quickshell; systemd, PulseAudio,

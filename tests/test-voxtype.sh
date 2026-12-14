@@ -29,7 +29,7 @@ fi
 # the extra list adds it to omaxian-optional only
 bash scripts/gen-netinstall.sh config/optional-groups.list "$T/base.conf"
 nb=$(grep -c '^    - name:' "$T/base.conf")
-[ "$nb" = 8 ] && ! grep -q voxtype "$T/base.conf" && ok "installer netinstall: 8 groups, no VoxType" || bad "base groups=$nb"
+[ "$nb" = 10 ] && ! grep -q voxtype "$T/base.conf" && ok "installer netinstall: 10 groups, no VoxType" || bad "base groups=$nb"
 grep -q '^voice-voxtype|.*|false|voxtype omaxian-voxtype$' config/optional-groups-extra.list && ok "omaxian-optional still offers voice-voxtype" || bad "extra list"
 grep -q 'gen-netinstall.sh" "$TOPDIR/config/optional-groups.list" "$1/files' scripts/build-packages.sh && ok "package netinstall.conf built from optional-groups.list only" || bad "build-packages"
 

@@ -8,11 +8,11 @@ Rules-Requires-Root: no
 
 Package: omaxian-firstboot
 Architecture: all
-Depends: ${misc:Depends}, curl, jq, flatpak, ca-certificates
+Depends: ${misc:Depends}, curl, jq, flatpak, ca-certificates, unzip
 Recommends: sudo, pkexec
 Description: Omaxian OS first-boot provisioning
  sysvinit service that, on an installed system with network access, adds
  Flathub, installs the Omaxian Flatpak set and downloads fresh AppImages
  (manifest of upstream URLs), including the optional "extra apps"
- picked in the installer. A per-user first-login step integrates the
+ picked in the installer, and Wine and developer tools (omaxian-tool). A per-user first-login step integrates the
  AppImages with Gear Lever and seeds ~/.config/openra from the offline payload.

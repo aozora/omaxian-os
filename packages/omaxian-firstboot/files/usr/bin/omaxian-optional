@@ -31,8 +31,9 @@ groups() { cat "${GLISTS[@]}" 2>/dev/null | grep -vE '^\s*(#|$)'; }  # id|Name|D
 appimages() { grep -vE '^\s*(#|$)' "$MANIFEST" 2>/dev/null; }        # TAB: id glob method source class sha label
 group_line() { groups | awk -F'|' -v i="$1" '$1==i{print; exit}'; }
 ai_line() { appimages | awk -F'\t' -v i="$1" '$1==i{print; exit}'; }
+group_tools() { cut -d'|' -f6 <<<"$1" | tr ' ' '\n' | sed -n 's/^tool://p'; } # group line -> omaxian-tool ids
 group_flatpaks() { # group line -> its Flatpaks (Podman Desktop comes with Containers)
-	local l=$1 f; f=$(cut -d'|' -f6 <<<"$l"); echo $f
+	local l=$1 f; f=$(cut -d'|' -f6 <<<"$l" | tr ' ' '\n' | grep -v '^tool:'); echo $f
 	[[ " $(cut -d'|' -f5 <<<"$l") " == *" podman "* ]] && echo $PODMAN_DESKTOP
 }
 pkg_ok() { [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" = installed ]; }
@@ -41,6 +42,7 @@ group_status() { # -> installed | partly installed | not installed
 	local l=$1 p n=0 y=0
 	for p in $(cut -d'|' -f5 <<<"$l"); do n=$((n+1)); pkg_ok "$p" && y=$((y+1)); done
 	for p in $(group_flatpaks "$l"); do n=$((n+1)); fp_ok "$p" && y=$((y+1)); done
+	for p in $(group_tools "$l"); do n=$((n+1)); "$FB/usr/sbin/omaxian-tool" status "$p" 2>/dev/null && y=$((y+1)); done
 	if [ $y = $n ]; then echo installed; elif [ $y = 0 ]; then echo "not installed"; else echo "partly installed"; fi
 }
 ai_status() { # id glob -> in ~/AppImages | not installed
@@ -71,12 +73,13 @@ online() { curl -fsS --max-time 10 -o /dev/null "${1:-https://deb.devuan.org/}" 
 root_install() {
 	[ -n "$FB" ] || [ "$(id -u)" = 0 ] || die "the system part needs root"
 	mkdir -p "$STATE" "$CACHE"
-	local id l rc=0 p apt=() fps=() ais=() vox=0 aptup=0
+	local id l rc=0 p apt=() fps=() ais=() tools=() vox=0 aptup=0
 	for id in "$@"; do
 		if l=$(group_line "$id") && [ -n "$l" ]; then
 			if [ "$id" = voice-voxtype ]; then vox=1; continue; fi
 			for p in $(cut -d'|' -f5 <<<"$l"); do apt+=("$p"); done
 			for p in $(group_flatpaks "$l"); do fps+=("$p"); done
+			for p in $(group_tools "$l"); do tools+=("$p"); done
 		elif l=$(ai_line "$id") && [ -n "$l" ]; then ais+=("$id")
 		else echo "!! unknown id: $id (see: omaxian-optional list)"; rc=1; fi
 	done
@@ -120,6 +123,10 @@ root_install() {
 			flatpak info --system "$p" >/dev/null 2>&1 && { echo "== flatpak $p: already installed"; continue; }
 			echo "== flatpak: $p"; flatpak install --system -y --noninteractive flathub "$p" || { echo "!! flatpak $p failed"; rc=1; }
 		done
+	fi
+	if [ ${#tools[@]} -gt 0 ]; then
+		# recorded too, so first boot retries one that fails here
+		"$FB/usr/sbin/omaxian-tool" select "${tools[@]}" && "$FB/usr/sbin/omaxian-tool" install "${tools[@]}" || rc=1
 	fi
 	if [ ${#ais[@]} -gt 0 ]; then
 		for id in "${ais[@]}"; do

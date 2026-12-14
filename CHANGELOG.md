@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.3 "Tato Shippuden" (unreleased)
+
+- Omaxian shell **v1.3.5**, synced to **Omarchy 4.6.1**. New community app
+  **omazed** (Zed theme sync); omarchy-local-ai **0.25.0**, disktree **1.6.0**,
+  Omamail **0.15.2**, Folio **0.8.7**.
+- The installer offers **Wine** (WineHQ stable) and a **Developer Tools**
+  section: **Go**, **nvm** with Node.js LTS, **pnpm** and **Bun**. They are
+  downloaded after installation; `omaxian-optional` adds them later.
+- More hardware works out of the box. Added firmware for **MediaTek**,
+  **Qualcomm Atheros** and **Broadcom** Wi-Fi and Bluetooth, older Marvell
+  wireless, and **NVIDIA** graphics (nouveau).
+- **Intel and AMD CPU microcode** updates are now installed.
+- Fixed: ticking an **Extra app** or a **community plugin** in the installer now
+  installs it. Since 0.4.0 the choice was silently ignored.
+- Printer drivers for **Brother** lasers, **Epson** inkjets and many other models
+  (Gutenprint), next to the HP ones.
+- 32-bit libraries (Wine, Steam) now come from backports like the 64-bit ones,
+  so they install next to the newer Mesa and PipeWire.
+- The deprecated **sysstats** bar widget is no longer shipped; if it is on your
+  bar, it stays. **feh** and **radeontop** are no longer installed.
+- Installed systems get the new firmware, microcode and printer drivers with the
+  upgrade (`sudo apt update && sudo apt upgrade`).
+
 ## 0.4.2 "Tato Shippuden" (2026-12-06)
 
 - **Upgrades now update existing users too.** At the next login the shell and

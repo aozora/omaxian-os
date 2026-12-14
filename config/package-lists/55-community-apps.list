@@ -6,12 +6,14 @@ aardvark-dns
 crun
 ffmpeg
 ffmpegthumbnailer
+fontconfig
 fonts-noto-core
 gstreamer1.0-plugins-good
 gvfs
 gvfs-backends
 heif-thumbnailer
 hicolor-icon-theme
+jq
 libadwaita-1-0
 libarchive-tools
 libdrm2

@@ -15,3 +15,10 @@ share-packet|Packet|Packet: quick file sharing with Android Quick Share (Flatpak
 gearlever|Gear Lever|Gear Lever: AppImage manager, adds the AppImages to the menu and updates them (Flatpak)|true||it.mijorus.gearlever
 containers|Containers|Podman, Buildah, podman-docker, podman-compose, docker-compose, Distrobox (Podman Desktop comes from Flathub)|true|podman podman-docker podman-compose buildah docker-compose distrobox
 virtualization|Virtualization|QEMU/KVM, libvirt, virt-manager and GNOME Boxes|true|qemu-system-x86 qemu-system-gui qemu-utils libvirt-daemon-system libvirt-clients libvirt-daemon libvirt-daemon-driver-qemu bridge-utils virt-manager gnome-boxes spice-client-gtk
+# A field-6 entry "tool:<id>" is not a Flatpak: omaxian-tool installs it (from
+# its upstream, not from Devuan) once the machine is online.
+wine|Wine|Run Windows programs (WineHQ stable; adds 32-bit support, about 1 GB, downloaded after install)|false||tool:wine
+dev-go|Go|Latest Go from go.dev, in /usr/local/go (downloaded after install)|false||tool:go|Developer Tools
+dev-nvm|nvm and Node.js|nvm (Node Version Manager) with the current Node.js LTS (downloaded after install)|false||tool:nvm|Developer Tools
+dev-pnpm|pnpm|pnpm package manager (downloaded after install)|false||tool:pnpm|Developer Tools
+dev-bun|Bun|Bun JavaScript runtime and toolkit (downloaded after install)|false||tool:bun|Developer Tools

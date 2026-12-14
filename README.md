@@ -1,16 +1,16 @@
 # Omaxian OS
 
-**Release 0.4.2 "Tato Shippuden"** (os-release `VERSION="0.4.2 (Tato Shippuden)"`,
-`VERSION_ID=0.4.2`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.1;
+**Release 0.4.3 "Tato Shippuden"** (os-release `VERSION="0.4.3 (Tato Shippuden)"`,
+`VERSION_ID=0.4.3`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.2;
 the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`,
 apt keeps using its own sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.3) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.5) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
-One image is made, `omaxian-0.4.2-tato-shippuden-amd64.iso`: desktop, core apps and
+One image is made, `omaxian-0.4.3-tato-shippuden-amd64.iso`: desktop, core apps and
 VoxType voice dictation (the speech model is downloaded on first use, docs/voxtype.md).
 The optional app groups (Chromium, Thunderbird, Graphics, Internet applications
 Telegram / Discord, Packet, Gear Lever, Containers, Virtualization, AppImages
@@ -95,7 +95,7 @@ config/            build.conf, apt sources/prefs/keys, package-lists/*.list,
 packages/          debian packaging of the Omaxian OS packages
   omaxian-base               apt sources/pins/keyrings, os defaults, groups
   omaxian-branding           Plymouth "omaxian", GRUB theme, LightDM gtk-greeter theme, wallpapers
-  omaxian-session            Omaxian v1.3.3 + Omarchy (vendored), session + home template
+  omaxian-session            Omaxian v1.3.5 + Omarchy (vendored), session + home template
                              (seeds all community-apps and community-plugins);
                              update-home keeps existing homes current at login,
                              default file manager / OmaView / OnlyOffice defaults
@@ -211,6 +211,11 @@ The installer's **Applications** page (Calamares netinstall, generated from
 | `gearlever` | Gear Lever | Flatpak `it.mijorus.gearlever` (AppImage manager) | yes |
 | `containers` | Containers | `podman podman-docker podman-compose buildah docker-compose distrobox` + Flatpak `io.podman_desktop.PodmanDesktop` | yes |
 | `virtualization` | Virtualization | `qemu-system-x86 qemu-system-gui qemu-utils libvirt-daemon-system libvirt-clients libvirt-daemon libvirt-daemon-driver-qemu bridge-utils virt-manager gnome-boxes spice-client-gtk` | yes |
+| `wine` | Wine | WineHQ stable (adds the i386 architecture) | no |
+| `dev-go` | Developer Tools / Go | latest Go from go.dev, in `/usr/local/go` | no |
+| `dev-nvm` | Developer Tools / nvm and Node.js | latest nvm + Node.js LTS (per user) | no |
+| `dev-pnpm` | Developer Tools / pnpm | get.pnpm.io installer (per user) | no |
+| `dev-bun` | Developer Tools / Bun | bun.sh installer (per user) | no |
 | (one per app: `elecwhat` `localsend` `marktext` `obsidian`) | Apps (AppImages) | AppImages ElecWhat, LocalSend, MarkText, Obsidian | yes |
 | (one per app) | Extra apps (downloaded after install) | AppImages Cursor, Grok Bot, Rebased, RustDesk, Shotcut, Teams for Linux | no |
 
@@ -220,6 +225,13 @@ online boot; Flatpaks and AppImages are fetched at first boot.
 
 `omaxian-optional` also offers `voice-voxtype` (`config/optional-groups-extra.list`)
 for systems installed from an ISO older than 0.4.1; newer ones have VoxType already.
+
+Wine and the developer tools are not Devuan packages: `omaxian-tool` fetches them
+from their upstreams once the machine is online (first boot, or
+`omaxian-optional install dev-go`). They are the latest release at that moment and
+are not updated by `omaxian-optional`: Wine updates through apt, nvm, pnpm and Bun
+with their own commands, and Go by removing `/usr/local/go` and installing again.
+Per-user tools go to the account created by the installer.
 
 ### Adding a group or app later: `omaxian-optional`
 

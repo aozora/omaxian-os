@@ -84,7 +84,8 @@ def main():
                 "          subgroups:",
                 "            - name: " + yaml_str(marker),
                 '              description: "recorded by the installer; not shown"',
-                "              selected: false",
+                # always: it counts only if the visible parent is ticked
+                "              selected: true",
                 "              critical: false",
                 "              hidden: true",
                 "              packages:",

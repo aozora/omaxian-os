@@ -13,7 +13,7 @@ Depends: ${misc:Depends}, libwebkitgtk-6.0-4, libharfbuzz0b, libpango-1.0-0,
  libpangocairo-1.0-0, gnome-keyring, libgtk-3-bin,
  git, rsync, ca-certificates, curl, jq, whiptail, chezmoi, i3-wm, picom, dbus-x11, x11-utils,
  x11-xserver-utils, x11-xkb-utils, kitty, dunst, libnotify-bin, network-manager,
- bluez, rfkill, pulseaudio-utils, brightnessctl, upower, feh, hsetroot, i3lock,
+ bluez, rfkill, pulseaudio-utils, brightnessctl, upower, hsetroot, i3lock,
  xss-lock, xdotool, xclip, xsettingsd, python3, python3-xlib, python3-i3ipc,
  inotify-tools, mate-polkit, psmisc, procps, xdg-user-dirs,
  qml6-module-qtquick-layouts, qml6-module-qtquick-controls,
@@ -52,7 +52,6 @@ Recommends: rocm-smi, rocminfo, playerctl, maim, flameshot, imagemagick, tessera
  i3lock-fancy, xbacklight, light, fastfetch, neovim,
  spice-vdagent, power-profiles-daemon, openresolv, lightdm,
  omaxian-branding
-Suggests: radeontop, intel-gpu-tools
 Description: Omaxian desktop session (Omarchy for X11: i3 + Quickshell)
  Vendored Omaxian (port of Omarchy to Devuan/X11/i3) with its pinned Omarchy
  upstream, so no network access is needed at install time.

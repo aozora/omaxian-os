@@ -35,10 +35,10 @@ assert sorted(ids)==["omaxian-pick:appimage:"+i for i in ["cursor","grok_bot","r
 text=open(sys.argv[1]).read()
 assert "post-install" not in text
 PY
-python3 -c 'import yaml' 2>/dev/null && python3 - $T/ni.conf <<'PY' && ok "netinstall.conf parses as YAML (11 groups on the full ISO; short names, hidden markers)" || bad "yaml"
+python3 -c 'import yaml' 2>/dev/null && python3 - $T/ni.conf <<'PY' && ok "netinstall.conf parses as YAML (13 groups on the full ISO; short names, hidden markers)" || bad "yaml"
 import sys,yaml
 d=yaml.safe_load(open(sys.argv[1]))
-assert len(d["groups"])==11 and len(d["groups"][-1]["subgroups"])==6
+assert len(d["groups"])==13 and len(d["groups"][-1]["subgroups"])==6
 a=d["groups"][-2]; assert a["name"]=="Apps (AppImages)" and a["selected"] is True
 def marker(node):
     hidden=[s for s in node.get("subgroups") or [] if s.get("hidden")]

@@ -11,9 +11,9 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
 # versions and codename already covered in test-space-cat.sh; re-state the pin.
 ( . config/build.conf
-  [ "$OMAXIAN_VERSION" = 0.4.2 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
-    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.3 ] ) \
-  && ok "0.4.2 Tato Shippuden, shell v1.3.3" || bad "version/shell"
+  [ "$OMAXIAN_VERSION" = 0.4.3 ] && [ "$OMAXIAN_CODENAME" = "Tato Shippuden" ] \
+    && [ "$OMAXIAN_CODENAME_ID" = tato-shippuden ] && [ "$OMAXIAN_SHELL_REF" = v1.3.5 ] ) \
+  && ok "0.4.3 Tato Shippuden, shell v1.3.5" || bad "version/shell"
 
 # artwork: the two files at the root of the shell repo, nothing from omaxian-logos
 G=packages/omaxian-branding/tools/gen-assets.sh
@@ -110,6 +110,13 @@ for root in (home, os.path.join(tpl)):
     shell=json.load(open(os.path.join(root, ".config/omarchy/shell.json")))
     assert {"id":"demo.plugin"} in shell["plugins"]
 PY
+# the installer runs this as root before the first login: nothing may appear
+# in the new home, or the seed cannot write into it
+mkdir -p "$T/root2/home/new" "$T/root2/usr/share/omaxian/home-template/.config/omarchy"
+printf '%s\n' '{"bar":{"layout":{"right":[]}},"plugins":[]}' > "$T/root2/usr/share/omaxian/home-template/.config/omarchy/shell.json"
+python3 packages/omaxian-session/files/usr/libexec/omaxian/enable-community-plugins \
+  --source "$T/srcplug" --root "$T/root2" --user new --also-template demo.plugin >/dev/null 2>&1
+[ -z "$(ls -A "$T/root2/home/new")" ] && ok "an unseeded home is left untouched" || bad "unseeded home was written to"
 # both calibrators: pulse is dropped
 mkdir -p "$T/srcplug/omaxian-speaker-pulseaudio-calibrator" "$T/srcplug/omaxian-speaker-pipewire-calibrator"
 for id in omaxian-speaker-pulseaudio-calibrator omaxian-speaker-pipewire-calibrator; do
@@ -178,38 +185,38 @@ PY
 # shell pin checks against a fixture
 FIX=$T/shell
 mkdir -p "$FIX/community-plugins/mirecad.omakeepick"
-echo v1.3.3 > "$FIX/version"
+echo v1.3.5 > "$FIX/version"
 pin() { mkdir -p "$FIX/community-apps/$1"; printf 'url=https://github.com/aozora/omaxian/releases/download/%s/%s.tar.gz\n' "$2" "$1" > "$FIX/community-apps/$1/.omaxian-prebuilt"; }
-pin omarchy-local-ai apps-edd1897
+pin omarchy-local-ai apps-7e6fa9d
 pin omarchy-meeting-recorder apps-71581d4
 pin omareel apps-aa86863
 pin omawrite apps-edd1897
-pin folio apps-edd1897
+pin folio apps-7e6fa9d
 pin fantasi apps-edd1897
 pin flowtunes apps-edd1897
 pin checkmate apps-edd1897
 for a in aether cards hype monologue omacut omaview plain; do pin "$a" apps-8dd1b71; done
 pin omacalc apps-93d0514
 pin signed apps-93d0514
-printf '%s\n' '(upstream commit `1519191`, v0.22.0, pinned in' > "$FIX/community-apps/omarchy-local-ai/README.md"
+printf '%s\n' '(upstream commit `1519191`, v0.25.0, pinned in' > "$FIX/community-apps/omarchy-local-ai/README.md"
 printf '%s\n' 'Port of omawrite 0.7.9' > "$FIX/community-apps/omawrite/README.md"
 mkdir -p "$FIX/community-apps/disktree" "$FIX/community-apps/omamail"
-echo 0.15.1 > "$FIX/community-apps/omamail/.omaxian-upstream-version"
-printf '%s\n' 'version = "1.5.0"' > "$FIX/community-apps/disktree/Cargo.toml"
-printf '%s\n' '73bdbb305d86dc7dbea60041c0df7e6963903790' > "$FIX/community-apps/disktree/.omaxian-upstream-commit"
+echo 0.15.2 > "$FIX/community-apps/omamail/.omaxian-upstream-version"
+printf '%s\n' 'version = "1.6.0"' > "$FIX/community-apps/disktree/Cargo.toml"
+printf '%s\n' 'a1d24b2bf3b225e26903838e8ca898f7885b5b83' > "$FIX/community-apps/disktree/.omaxian-upstream-commit"
 printf '%s\n' '{"id":"mirecad.omakeepick","name":"OmaKeePick","version":"0.1.10"}' > "$FIX/community-plugins/mirecad.omakeepick/manifest.json"
 printf '%s\n' '062056123f10714bd7186b775ba912bcf7e7c11d' > "$FIX/community-plugins/mirecad.omakeepick/.omaxian-upstream-commit"
 OMAXIAN_SHELL_COMMIT=0123456789012345678901234567890123456789 bash scripts/check-shell-pins.sh "$FIX" "$T/versions.txt" >/dev/null \
   && grep -qx 'omakeepick 0.1.10' "$T/versions.txt" \
-  && grep -qx 'omarchy-local-ai 0.22.0' "$T/versions.txt" \
-  && grep -qx 'disktree 1.5.0' "$T/versions.txt" \
+  && grep -qx 'omarchy-local-ai 0.25.0' "$T/versions.txt" \
+  && grep -qx 'disktree 1.6.0' "$T/versions.txt" \
   && grep -q 'shell-commit 0123456789012345678901234567890123456789' "$T/versions.txt" \
-  && ok "shell pin check: v1.3.3, local-ai 0.22.0, disktree 1.5.0, OmaKeePick 0.1.10" || bad "shell pins"
+  && ok "shell pin check: v1.3.5, local-ai 0.25.0, disktree 1.6.0, OmaKeePick 0.1.10" || bad "shell pins"
 echo 'url=https://github.com/aozora/omaxian/releases/download/apps-8dd1b71/omarchy-local-ai.tar.gz' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-edd1897"
-printf 'url=https://github.com/aozora/omaxian/releases/download/apps-edd1897/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
-echo v1.3.2 > "$FIX/version"
-bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.2" || ok "shell pin rejects anything but v1.3.3"
+bash scripts/check-shell-pins.sh "$FIX" "$T/bad-pin" >/dev/null 2>&1 && bad "wrong local-ai release accepted" || ok "local-ai must be apps-7e6fa9d"
+printf 'url=https://github.com/aozora/omaxian/releases/download/apps-7e6fa9d/omarchy-local-ai.tar.gz\n' > "$FIX/community-apps/omarchy-local-ai/.omaxian-prebuilt"
+echo v1.3.4 > "$FIX/version"
+bash scripts/check-shell-pins.sh "$FIX" "$T/nope" >/dev/null 2>&1 && bad "shell pin accepted v1.3.4" || ok "shell pin rejects anything but v1.3.5"
 
 # prebuild keeps a supplied binary and replaces the compiler installer
 PK=$T/stage/mirecad.omakeepick
@@ -226,22 +233,22 @@ bash scripts/prebuild-omakeepick.sh "$T/stage" >/dev/null
 grep -q 'pre-built omakeepickd' "$PK/bin/install" \
   && bash "$PK/bin/install" | grep -q '0.1.10' \
   && ok "OmaKeePick installer no longer compiles" || bad "omakeepick prebuild"
-# disktree 1.5.0: no upstream binary, host installs a supplied binary and does not compile
+# disktree 1.6.0: no upstream binary, host installs a supplied binary and does not compile
 DT=$T/disktree-src
 mkdir -p "$DT/packaging" "$DT/assets" "$DT/omaxian"
-printf '%s\n' 'version = "1.5.0"' > "$DT/Cargo.toml"
-printf '%s\n' '73bdbb305d86dc7dbea60041c0df7e6963903790' > "$DT/.omaxian-upstream-commit"
+printf '%s\n' 'version = "1.6.0"' > "$DT/Cargo.toml"
+printf '%s\n' 'a1d24b2bf3b225e26903838e8ca898f7885b5b83' > "$DT/.omaxian-upstream-commit"
 printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg"/>' > "$DT/assets/disktree.svg"
 printf '%s\n' '[Desktop Entry]' 'Exec=@BINDIR@/disktree' 'X-AppVersion=@VERSION@' > "$DT/packaging/disktree.desktop.in"
 printf '%s\n' 'for_window [class="disktree"] floating enable' > "$DT/omaxian/i3-disktree.conf"
-printf '%s\n' '#!/bin/sh' 'echo disktree 1.5.0' > "$T/fake-disktree"
+printf '%s\n' '#!/bin/sh' 'echo disktree 1.6.0' > "$T/fake-disktree"
 chmod 755 "$T/fake-disktree"
 OMAXIAN_DISKTREE_BIN=$T/fake-disktree bash scripts/prebuild-disktree.sh "$DT" "$T/dhome" >"$T/dt.log"
 grep -q '^>> sha256 ok' "$T/dt.log" \
-  && grep -q 'X-AppVersion=1.5.0' "$T/dhome/.local/share/applications/disktree.desktop" \
-  && "$T/dhome/.local/bin/disktree" | grep -q '1.5.0' \
+  && grep -q 'X-AppVersion=1.6.0' "$T/dhome/.local/share/applications/disktree.desktop" \
+  && "$T/dhome/.local/bin/disktree" | grep -q '1.6.0' \
   && ! grep -q 'cargo' "$T/dt.log" \
-  && ok "disktree 1.5.0 is installed from a host binary, not compiled here" || { bad "disktree prebuild"; cat "$T/dt.log"; }
+  && ok "disktree 1.6.0 is installed from a host binary, not compiled here" || { bad "disktree prebuild"; cat "$T/dt.log"; }
 
 # apt: reprepro cannot say Architectures: all; we publish binary-all afterwards
 if ! command -v reprepro >/dev/null; then

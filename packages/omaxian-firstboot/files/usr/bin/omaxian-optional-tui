@@ -169,6 +169,11 @@ def installed_state(item):
             if os.system("dpkg-query -W -f '${db:Status-Status}' %s 2>/dev/null | grep -qx installed" % pkg) != 0:
                 return "not installed"
         for fp in fps:
+            if fp.startswith("tool:"):
+                tool = os.path.join(os.environ.get("OMAXIAN_FB_ROOT") or "/", "usr/sbin/omaxian-tool")
+                if os.system("%s status %s >/dev/null 2>&1" % (tool, fp[5:])) != 0:
+                    return "not installed"
+                continue
             if os.system("flatpak info %s >/dev/null 2>&1" % fp) != 0:
                 return "not installed"
         return "installed"

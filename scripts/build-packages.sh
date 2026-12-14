@@ -74,6 +74,10 @@ prep_omaxian-session() {
 	# omaxian-plugins.sh looks for the plugin ports next to itself: point it at
 	# the filtered, pre-built set shipped as /usr/share/omaxian/community-plugins
 	ln -sfn ../community-plugins "$d/vendor/src/community-plugins"
+	# deprecated sysstats widget (see gen-home-template.sh)
+	rm -f "$d/vendor/src/omaxian/.local/share/omarchy/shell/plugins/bar/widgets/SysStats".{qml,manifest.json} \
+		"$d/vendor/src/omaxian/.local/share/omarchy/shell/scripts/gpu.sh"
+	bash "$TOPDIR/scripts/patch-shell.sh" "$d/vendor/src/omaxian"
 	bash "$TOPDIR/scripts/gen-home-template.sh" "$OMX" "$d/vendor/home-template"
 	rm -rf "$d/vendor/community-plugins"
 	mkdir -p "$d/vendor/community-plugins"
