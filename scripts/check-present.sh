@@ -209,7 +209,7 @@ want_grep /etc/elogind/logind.conf.d/omaxian.conf '^HandleLidSwitchExternalPower
 want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.3"' "os-release VERSION_ID 0.4.3"
 want_grep /usr/lib/os-release 'VERSION_CODENAME=tato-shippuden' "os-release codename"
 want_grep /usr/lib/os-release 'Tato Shippuden' "os-release codename spelling"
-want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.5"' "omaxian-release shell v1.3.5"
+want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.6"' "omaxian-release shell v1.3.6"
 want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.3"' "omaxian-release VERSION_ID"
 want_exec /etc/init.d/omaxian-zram
 want_file /etc/modules-load.d/omaxian-ntsync.conf

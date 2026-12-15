@@ -85,7 +85,6 @@ find "$OUT" -name __pycache__ -type d -prune -exec rm -rf {} +
 # update-home lists these files as RETIRED, so upgraded homes keep theirs.
 OM="$OUT/.local/share/omarchy/shell"
 rm -f "$OM"/plugins/bar/widgets/SysStats.qml "$OM"/plugins/bar/widgets/SysStats.manifest.json "$OM"/scripts/gpu.sh
-bash "$(dirname "$0")/patch-shell.sh" "$OUT"
 rm -f "$OUT/.local/state/omarchy/shell.json.bak"
 # fastfetch 2.40 (Devuan excalibur) has no "#rrggbb" colours: the themed
 # config failed with "invalid color code found: b5" (e.g. accent #8773b5).

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fail the package build unless the vendored shell is the pinned v1.3.5
+# Fail the package build unless the vendored shell is the pinned v1.3.6
 # commit's tree and the community app releases match that tag:
 #   folio, omarchy-local-ai 0.25.0 -> apps-7e6fa9d
 #   checkmate, fantasi, flowtunes, omawrite 0.7.9 -> apps-edd1897
@@ -15,13 +15,13 @@ SRC=${1:?omaxian source}
 OUT=${2:?version file}
 [ -f "$SRC/version" ] || die "no $SRC/version (fetch the shell first)"
 got=$(tr -d '[:space:]' < "$SRC/version")
-[ "$got" = "v1.3.5" ] || die "vendored shell version is $got, need v1.3.5"
+[ "$got" = "v1.3.6" ] || die "vendored shell version is $got, need v1.3.6"
 head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)
 if [ -n "$head" ] && [ -n "${OMAXIAN_SHELL_COMMIT:-}" ] && [ "$head" != "$OMAXIAN_SHELL_COMMIT" ]; then
 	die "vendored shell is $head, pin is $OMAXIAN_SHELL_COMMIT"
 fi
 
-python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.5"
+python3 - "$SRC" <<'PY' || die "community app pins do not match v1.3.6"
 import os, re, sys
 src = sys.argv[1]
 apps = os.path.join(src, "community-apps")
@@ -117,7 +117,7 @@ apps-aa86863 omareel
 apps-71581d4 omarchy-meeting-recorder
 apps-8dd1b71 aether cards hype monologue omacut omaview plain
 apps-93d0514 omacalc signed
-shell v1.3.5
+shell v1.3.6
 shell-commit ${OMAXIAN_SHELL_COMMIT}
 EOF
-msg "shell pins ok: v1.3.5 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.25.0, disktree 1.6.0 host-built, OmaKeePick 0.1.10"
+msg "shell pins ok: v1.3.6 @ ${OMAXIAN_SHELL_COMMIT:-detached}, local-ai 0.25.0, disktree 1.6.0 host-built, OmaKeePick 0.1.10"
