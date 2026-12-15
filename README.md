@@ -6,7 +6,7 @@ the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=tr
 apt keeps using its own sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.5) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.6) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
@@ -95,7 +95,7 @@ config/            build.conf, apt sources/prefs/keys, package-lists/*.list,
 packages/          debian packaging of the Omaxian OS packages
   omaxian-base               apt sources/pins/keyrings, os defaults, groups
   omaxian-branding           Plymouth "omaxian", GRUB theme, LightDM gtk-greeter theme, wallpapers
-  omaxian-session            Omaxian v1.3.5 + Omarchy (vendored), session + home template
+  omaxian-session            Omaxian v1.3.6 + Omarchy (vendored), session + home template
                              (seeds all community-apps and community-plugins);
                              update-home keeps existing homes current at login,
                              default file manager / OmaView / OnlyOffice defaults

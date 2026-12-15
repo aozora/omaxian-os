@@ -56,7 +56,7 @@ populate() {
 	install_f /etc/NetworkManager/conf.d/wifi-powersave-off.conf "$(printf '%s\n' '[connection]' 'wifi.powersave = 2')"
 	install_f /etc/elogind/logind.conf.d/omaxian.conf "$(printf '%s\n' '[Login]' 'IdleAction=ignore' 'HandleLidSwitchExternalPower=ignore')"
 	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.3"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.3 (Tato Shippuden)"')"
-	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.5"' 'VERSION_ID="0.4.3"')"
+	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.6"' 'VERSION_ID="0.4.3"')"
 	install_bin /usr/bin/omaxian-optional-tui
 	install_f /usr/share/applications/omaxian-optional.desktop 'Exec=omaxian-optional-tui'
 	install_f /usr/share/omaxian/flatpaks.list 'us.zoom.Zoom'
