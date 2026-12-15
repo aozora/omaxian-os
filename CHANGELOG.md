@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.4.3 update: Omaxian shell v1.3.6 (unreleased)
+## 0.4.3 update: Omaxian shell v1.3.6 (2026-12-15)
 
 Package update only (`omaxian-session` 1.3.6-1), no new ISO. Installed systems
 get it with `sudo apt update && sudo apt upgrade`; the shell in each home is
-updated at the next login, and settings are never touched.
+updated at the next login, and settings are never touched. Published to
+https://apt.omaxian.org on 2026-12-15.
 
 - Omaxian shell **v1.3.6**, still synced to Omarchy 4.6.1. **Media Viewer**
   (omaview) is now the default picture viewer for image types that have no
