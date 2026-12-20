@@ -1,3 +1,9 @@
+omaxian-calamares-settings (0.4.4) excalibur; urgency=medium
+
+  * Developer Tools: GitHub CLI.
+
+ -- Omaxian OS <dev@omaxian.org>  Sat, 19 Dec 2026 12:00:00 +0100
+
 omaxian-calamares-settings (0.4.3) excalibur; urgency=medium
 
   * Record the Wine and Developer Tools picks for first boot.

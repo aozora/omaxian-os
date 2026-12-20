@@ -117,15 +117,17 @@ setup
 PATH=$T/bin:/usr/bin:/bin OMAXIAN_FB_ROOT=$T OMAXIAN_FIRSTRUN_NO_GEARLEVER=1 bash $P/usr/bin/omaxian-user-firstrun
 [ -s $HOME/.local/share/applications/omaxian-appimage-office.desktop ] && [ ! -e $HOME/.local/state/omaxian/user-firstrun.done ] \
 	&& grep -q "office: menu entry" $HOME/.local/state/omaxian/user-firstrun.log && ok "firstrun without Gear Lever: OnlyOffice menu entry, still pending" || bad "firstrun fallback"
-cat >> $T/bin/flatpak <<'D'
-D
 cat > $T/bin/flatpak <<D
 #!/bin/sh
-echo "flatpak \$*" >> $T/flatpak.log; exit 0
+echo "flatpak \$*" >> $T/flatpak.log
+[ "\$3" = --integrate ] || exit 0
+n=\$(basename "\$4" .AppImage); mkdir -p $HOME/.local/share/applications
+mv "\$4" "$HOME/AppImages/\$n.appimage"
+echo "TryExec=$HOME/AppImages/\$n.appimage" > $HOME/.local/share/applications/\$n.desktop
 D
 mkdir -p $T/var/lib/omaxian/appimages/alpha && touch $T/var/lib/omaxian/appimages/alpha/Alpha.AppImage
 PATH=$T/bin:/usr/bin:/bin OMAXIAN_FB_ROOT=$T bash $P/usr/bin/omaxian-user-firstrun
-[ ! -e $HOME/.local/share/applications/omaxian-appimage-office.desktop ] && grep -q "integrate $HOME/AppImages/Office-1.AppImage" $T/flatpak.log \
+[ ! -e $HOME/.local/share/applications/omaxian-appimage-office.desktop ] && [ -f $HOME/.local/share/applications/Office-1.desktop ] && [ ! -e $HOME/AppImages/Office-1.AppImage ] \
 	&& [ -e $HOME/.local/state/omaxian/user-firstrun.done ] && ok "firstrun with Gear Lever: integrated, plain entry removed, done" || { bad "firstrun gearlever"; cat $HOME/.local/state/omaxian/user-firstrun.log; }
 rm -rf $T
 

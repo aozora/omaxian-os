@@ -66,5 +66,46 @@ L LINT_RULES=6 HARNESS_DIR="$T/h"; [ $? = 1 ] && has 'FAIL  6 VM waits: post-ins
 grep -n 'lint-release.sh' scripts/publish-r2.sh | grep -q . && [ "$(grep -n 'lint-release.sh' scripts/publish-r2.sh | head -1 | cut -d: -f1)" -lt "$(grep -n '"\${S3\[@\]}"' scripts/publish-r2.sh | head -1 | cut -d: -f1)" ] \
 	&& ok "publish-r2.sh calls lint-release.sh before the first upload" || bad "publish wiring"
 
+# rule 7: shell pins written into the checks
+mkdir -p "$T/pins"
+printf 'want_grep /etc/x "shell-commit %s" c\nwant_grep /etc/y %s v\n' "$OMAXIAN_SHELL_COMMIT" "'OMAXIAN_SHELL=\"${OMAXIAN_SHELL_REF//./\\.}\"'" > "$T/pins/check-a.sh"
+L LINT_RULES=7 PINS_DIR="$T/pins" && has 'PASS  7 shell pins: 2 literal' && ok "rule 7 passes on matching pins" || { bad "rule 7 pass"; cat "$T/out"; }
+printf 'want_grep /etc/x "shell-commit %040d" c\n' 0 > "$T/pins/check-b.sh"
+L LINT_RULES=7 PINS_DIR="$T/pins"; [ $? = 1 ] && has 'FAIL  7 shell pins:.*check-b.sh:1 has 0000' && ok "rule 7 fails on a stale commit" || { bad "rule 7 commit"; cat "$T/out"; }
+printf '[ "$got" = "v0.0.1" ] || die x\n' > "$T/pins/check-b.sh"
+L LINT_RULES=7 PINS_DIR="$T/pins"; [ $? = 1 ] && has 'FAIL  7 shell pins:.*has v0.0.1' && ok "rule 7 fails on a stale version" || { bad "rule 7 version"; cat "$T/out"; }
+
+# mkdeb <out.deb> <package> <tree>
+mkdeb() {
+	mkdir -p "$3/DEBIAN" "${1%/*}"
+	printf 'Package: %s\nVersion: 1\nArchitecture: all\nMaintainer: t <t@t>\nDescription: t\n' "$2" > "$3/DEBIAN/control"
+	( cd "$3" && find . -type f ! -path './DEBIAN/*' -printf '%P\0' | xargs -0 md5sum > DEBIAN/md5sums )
+	dpkg-deb --root-owner-group -b "$3" "$1" >/dev/null
+}
+
+# rule 8: rootfs built from the packages in repo-local
+mkdir -p "$T/t8/usr/share"; echo one > "$T/t8/usr/share/f"
+mkdeb "$T/r8/pool/omaxian-x_1_all.deb" omaxian-x "$T/t8"
+mkdir -p "$T/root8/var/lib/dpkg/info"; cp "$T/t8/DEBIAN/md5sums" "$T/root8/var/lib/dpkg/info/omaxian-x.md5sums"
+L LINT_RULES=8 LOCALREPO="$T/r8" LINT_ROOTFS="$T/root8" && has 'PASS  8 rootfs: 1 omaxian' && ok "rule 8 passes on a matching rootfs" || { bad "rule 8 pass"; cat "$T/out"; }
+echo "00000000000000000000000000000000  usr/share/f" > "$T/root8/var/lib/dpkg/info/omaxian-x.md5sums"
+L LINT_RULES=8 LOCALREPO="$T/r8" LINT_ROOTFS="$T/root8"; [ $? = 1 ] && has 'FAIL  8 rootfs:.*omaxian-x' && ok "rule 8 fails on an outdated rootfs" || { bad "rule 8 fail"; cat "$T/out"; }
+L LINT_RULES=8 LOCALREPO="$T/r8" LINT_ROOTFS="$T/none" && has 'SKIP  8 rootfs' && ok "rule 8 skips without a rootfs" || { bad "rule 8 skip"; cat "$T/out"; }
+
+# rule 9: new login commands reach upgraded users
+auto=usr/share/omaxian/home-template/.config/i3/scripts/i3_autostart
+mkdir -p "$T/old9/${auto%/*}" "$T/new9/${auto%/*}" "$T/new9/etc/X11/Xsession.d"
+echo 'omarchy-old &' > "$T/old9/$auto"
+printf '# omarchy-comment\nomarchy-old &\nomarchy-new-thing &\n' > "$T/new9/$auto"
+mkdeb "$T/prev9.deb" omaxian-session "$T/old9"; mkdeb "$T/new9a.deb" omaxian-session "$T/new9"
+L LINT_RULES=9 LINT_PREV_DEB="$T/prev9.deb" LINT_NEW_DEB="$T/new9a.deb"; [ $? = 1 ] && has 'FAIL  9 upgrade hooks:.*omarchy-new-thing' && ! has omarchy-comment && ok "rule 9 fails on an unhooked new command" || { bad "rule 9 fail"; cat "$T/out"; }
+L LINT_RULES=9 LINT_PREV_DEB="$T/prev9.deb" LINT_NEW_DEB="$T/new9a.deb" LINT_HOOK_WAIVE=omarchy-new-thing && has 'PASS  9' && ok "rule 9 accepts a waiver" || { bad "rule 9 waiver"; cat "$T/out"; }
+echo '"$bin/omarchy-new-thing"' > "$T/new9/etc/X11/Xsession.d/80x"; mkdeb "$T/new9b.deb" omaxian-session "$T/new9"
+L LINT_RULES=9 LINT_PREV_DEB="$T/prev9.deb" LINT_NEW_DEB="$T/new9b.deb" && has 'PASS  9 upgrade hooks: 1 new' && ok "rule 9 passes with a system hook" || { bad "rule 9 pass"; cat "$T/out"; }
+
+# rule 10: files owned by another user
+mkdir -p "$T/own"; : > "$T/own/f"
+L LINT_RULES=10 LINT_OWN_DIRS="$T/own" LINT_OWNER_UID="$(id -u)" && has 'PASS  10 ownership' && ok "rule 10 passes on own files" || { bad "rule 10 pass"; cat "$T/out"; }
+L LINT_RULES=10 LINT_OWN_DIRS="$T/own" LINT_OWNER_UID=99999; [ $? = 1 ] && has 'FAIL  10 ownership' && ok "rule 10 fails on another owner" || { bad "rule 10 fail"; cat "$T/out"; }
 echo "== $pass passed, $fail failed"
 [ $fail = 0 ]

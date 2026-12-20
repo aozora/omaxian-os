@@ -8,13 +8,22 @@
 #   4 codename: VERSION_CODENAME quoting in build-packages.sh matches the checks and the built deb
 #   5 community deps: check-community-deps.sh on the shell source
 #   6 VM waits: every r20 harness wait for R20_*_DONE is at least LINT_MIN_WAIT_S (900 s)
+#   7 shell pins: the shell version and commit written into check-*.sh match
+#     build.conf (also run by build-rootfs.sh before it starts)
+#   8 rootfs: the omaxian-* packages installed in the rootfs have the same files
+#     as the ones in repo-local (else the image is from an older package build)
+#   9 upgrade hooks: an omarchy-*/omaxian-* command new in the ~/.config template
+#     since the previous release is also started from /etc/X11/Xsession.d
+#     (upgrades never rewrite ~/.config); waivers in LINT_HOOK_WAIVE
+#  10 ownership: no file in the source folders belongs to another user
 # Reads only: the public apt URL (APT_PUBLIC_URL) and, when R2 credentials are in
 # the environment, a read-only aws listing / sync --dryrun. Never uploads or deletes.
-# Overrides for tests: LINT_RULES ("1 2 3 4 5 6"), PUBLISH_SCRIPT, WRITER, CHECKERS,
+# Overrides for tests: LINT_RULES ("1 ... 10"), PINS_DIR, LINT_ROOTFS,
+# LINT_PREV_DEB, LINT_NEW_DEB, LINT_OWN_DIRS, LINT_OWNER_UID, PUBLISH_SCRIPT, WRITER, CHECKERS,
 # HARNESS_DIR, LINT_GLIBC_PATHS, OMX_SRC, LINT_REMOTE=0 (skip network rules 1 and 2b).
 . "$(dirname "$0")/lib.sh"
 need python3 curl
-RULES=${LINT_RULES:-1 2 3 4 5 6}
+RULES=${LINT_RULES:-1 2 3 4 5 6 7 8 9 10}
 APT_PUBLIC_URL=${APT_PUBLIC_URL:-https://apt.omaxian.org}
 APT_BUCKET=${APT_BUCKET:-omaxian-apt}
 PUBLISH_SCRIPT=${PUBLISH_SCRIPT:-$TOPDIR/scripts/publish-r2.sh}
@@ -24,6 +33,8 @@ HARNESS_DIR=${HARNESS_DIR:-$TOPDIR/tools/diag/r20}
 MIN_WAIT=${LINT_MIN_WAIT_S:-900}
 OMX_SRC=${OMX_SRC:-${BUILDDIR:-$TOPDIR/build}/src/omaxian}
 LINT_REMOTE=${LINT_REMOTE:-1}
+PINS_DIR=${PINS_DIR:-$TOPDIR/scripts}
+LINT_ROOTFS=${LINT_ROOTFS:-${BUILDDIR:-$TOPDIR/build}/rootfs}
 nfail=0
 pass() { printf 'LINT PASS  %s\n' "$*"; }
 fail() { printf 'LINT FAIL  %s\n' "$*"; nfail=$((nfail+1)); }
@@ -56,6 +67,7 @@ if on 1; then
 				*) fail "1 pool: $rel: unexpected HTTP $code from $APT_PUBLIC_URL"; bad=1 ;;
 			esac
 		done < <(find "$LOCALREPO/pool" -type f -name '*.deb' -print0)
+		[ $bad = 0 ] || echo "           fix: same contents as the published .deb -> copy the published one into out/debs and remake repo-local; changed contents -> new version in debian/changelog"
 		[ $bad = 0 ] && pass "1 pool: $n local debs, $nidx match the published index, $((n-nidx-nnew)) same-name files identical, $nnew new"
 	fi
 fi
@@ -142,6 +154,83 @@ print(("FAIL " + "; ".join(bad) + " (< %d s)" % minw) if bad else "PASS %d R20 c
 PY
 	r=$(cat "$T/w")
 	case "$r" in PASS*) pass "6 VM waits: ${r#PASS }" ;; *) fail "6 VM waits: ${r#FAIL }" ;; esac
+fi
+
+# 7 shell pins written into the checks
+if on 7; then
+	bad="" n=0
+	while IFS=: read -r f line text; do
+		case "$text" in
+			*shell-commit*) v=$(grep -oE '[0-9a-f]{40}' <<<"$text" | head -1); want=${OMAXIAN_SHELL_COMMIT:-} ;;
+			*) v=$(grep -oE 'v[0-9]+(\\?\.[0-9]+){2}' <<<"$text" | head -1 | tr -d '\\'); want=${OMAXIAN_SHELL_REF:-} ;;
+		esac
+		[ -n "$v" ] || continue
+		n=$((n+1))
+		[ "$v" = "$want" ] || bad="$bad ${f##*/}:$line has $v, build.conf has $want;"
+	done < <(grep -HnE 'shell-commit [0-9a-f]{40}|OMAXIAN_SHELL="v|"\$got" = "v' "$PINS_DIR"/check-*.sh)
+	if [ -n "$bad" ]; then fail "7 shell pins:$bad"
+	else pass "7 shell pins: $n literal(s) in check-*.sh match build.conf"; fi
+fi
+
+# 8 the rootfs was built from the packages in repo-local
+if on 8; then
+	info="$LINT_ROOTFS/var/lib/dpkg/info"
+	if [ ! -d "$info" ]; then skip "8 rootfs: none at $LINT_ROOTFS"
+	elif [ ! -d "${LOCALREPO:-}/pool" ]; then fail "8 rootfs: no \$LOCALREPO/pool"
+	else
+		bad="" n=0
+		while IFS= read -r -d '' deb; do
+			pkg=$(dpkg-deb -f "$deb" Package)
+			have="$info/$pkg.md5sums"
+			[ -f "$have" ] || have="$info/$pkg:$(dpkg-deb -f "$deb" Architecture).md5sums"
+			[ -f "$have" ] || continue
+			n=$((n+1))
+			cmp -s <(dpkg-deb --ctrl-tarfile "$deb" | tar -xO ./md5sums | LC_ALL=C sort) <(LC_ALL=C sort "$have") || bad="$bad $pkg"
+		done < <(find "$LOCALREPO/pool" -type f -name 'omaxian-*.deb' -print0)
+		if [ -n "$bad" ]; then fail "8 rootfs: other files than repo-local for:$bad (rebuild the rootfs from scratch, then the ISO)"
+		elif [ $n = 0 ]; then fail "8 rootfs: no omaxian-* package to compare"
+		else pass "8 rootfs: $n omaxian-* packages match repo-local"; fi
+	fi
+fi
+
+# 9 new login commands reach upgraded users
+if on 9; then
+	prev=${LINT_PREV_DEB:-}
+	if [ -z "$prev" ]; then
+		for d in $(ls "$OUTDIR" 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V); do
+			[ "$d" != "$OMAXIAN_VERSION" ] && [ "$(printf '%s\n' "$d" "$OMAXIAN_VERSION" | sort -V | head -1)" = "$d" ] || continue
+			f=$(ls "$OUTDIR/$d"/debs/omaxian-session_*.deb 2>/dev/null | sort -V | tail -1)
+			[ -n "$f" ] && prev=$f
+		done
+	fi
+	new=${LINT_NEW_DEB:-$(find "${LOCALREPO:-/nonexistent}/pool" -name 'omaxian-session_*.deb' 2>/dev/null | sort -V | tail -1)}
+	if [ ! -f "$prev" ] || [ ! -f "$new" ]; then skip "9 upgrade hooks: needs the previous release's omaxian-session .deb in out/<version>/debs and the new one in repo-local"
+	else
+		for side in prev new; do
+			mkdir -p "$T/$side"; deb=$prev; [ $side = new ] && deb=$new
+			dpkg-deb --fsys-tarfile "$deb" | tar -x -C "$T/$side" --wildcards './usr/share/omaxian/home-template/.config/i3/*' './etc/X11/Xsession.d/*' 2>/dev/null || true # a package may lack one of them
+		done
+		tpl=usr/share/omaxian/home-template/.config/i3
+		# commands on non-comment lines of the i3 config and login scripts
+		cmds() { find "$1/$tpl" -type f \( -name config -o -name '*.conf' -o -name i3_autostart \) -exec grep -hv '^[[:space:]]*#' {} + 2>/dev/null | grep -oE '\b(omarchy|omaxian)-[a-z0-9-]+' | sort -u || true; }
+		bad="" n=0
+		for c in $(comm -13 <(cmds "$T/prev") <(cmds "$T/new")); do
+			n=$((n+1))
+			case " ${LINT_HOOK_WAIVE:-} " in *" $c "*) continue ;; esac
+			grep -rqsE "(^|[^a-z0-9-])$c([^a-z0-9-]|\$)" "$T/new/etc/X11/Xsession.d" || bad="$bad $c"
+		done
+		if [ -n "$bad" ]; then fail "9 upgrade hooks: new in ~/.config/i3 but not started from /etc/X11/Xsession.d, so upgraded users never run:$bad (add a hook, or LINT_HOOK_WAIVE if upgraded users do not need it)"
+		else pass "9 upgrade hooks: $n new login command(s) since ${prev##*/}, all reach upgraded users"; fi
+	fi
+fi
+
+# 10 files left behind by sudo runs
+if on 10; then
+	uid=${LINT_OWNER_UID:-${SUDO_UID:-$(id -u)}}
+	dirs=${LINT_OWN_DIRS:-$TOPDIR/config $TOPDIR/docs $TOPDIR/packages $TOPDIR/scripts $TOPDIR/tests $TOPDIR/tools}
+	other=$(find $dirs ! -uid "$uid" -print 2>/dev/null | head -5 | tr '\n' ' ')
+	if [ -n "$other" ]; then fail "10 ownership: owned by another user: $other(fix: sudo chown -R $uid <path>)"
+	else pass "10 ownership: source folders belong to uid $uid"; fi
 fi
 
 if [ $nfail = 0 ]; then echo "LINT RESULT: PASS"; exit 0; fi

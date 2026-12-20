@@ -1,3 +1,9 @@
+omaxian-strata (1.4.0-1) excalibur; urgency=medium
+
+  * New upstream stable v1.4.0.
+
+ -- Omaxian OS <dev@omaxian.org>  Sat, 19 Dec 2026 12:00:00 +0100
+
 omaxian-strata (1.2.2-2) excalibur; urgency=medium
 
   * Rebuild for Omaxian OS 0.4.0. The 0.3 archive already has the -1

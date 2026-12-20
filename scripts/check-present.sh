@@ -12,6 +12,8 @@ set -euo pipefail
 usage() { echo "usage: $0 <rootfs>" >&2; exit 2; }
 [ $# = 1 ] || usage
 R=$1
+# the pinned shell commit
+. "$(dirname "$0")/../config/build.conf"
 [ -d "$R" ] || { echo "xx check-present: not a directory: $R" >&2; exit 2; }
 
 # Every community app seeded into the home template (0.3). Same set as
@@ -192,6 +194,13 @@ want_exec /usr/sbin/omaxian-tool
 want_file /usr/share/keyrings/winehq-archive.asc
 want_grep /etc/calamares/modules/netinstall.conf 'omaxian-pick:tool:wine' "installer Wine entry"
 want_grep /etc/calamares/modules/netinstall.conf 'Developer Tools' "installer Developer Tools section"
+# --- 0.4.4
+want_file /usr/share/keyrings/githubcli-archive-keyring.gpg
+want_grep /etc/calamares/modules/netinstall.conf 'omaxian-pick:tool:gh' "installer GitHub CLI entry"
+want_file /etc/X11/Xsession.d/28omaxian-gtk-qt
+want_file /etc/X11/Xsession.d/80omaxian-gtk-theme
+want_exec /usr/share/omaxian/home-template/.local/share/omarchy/bin/omarchy-theme-set-gtk
+want_pkg  synaptic
 for f in /usr/bin/feh /usr/share/omaxian/home-template/.local/share/omarchy/shell/plugins/bar/widgets/SysStats.qml; do
 	[ ! -e "$R$f" ] || miss "$f" "should not be shipped"
 done
@@ -206,11 +215,11 @@ want_file /etc/elogind/logind.conf.d/omaxian.conf
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^\[Login\]$' "elogind [Login]"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^IdleAction=ignore$' "elogind IdleAction"
 want_grep /etc/elogind/logind.conf.d/omaxian.conf '^HandleLidSwitchExternalPower=ignore$' "elogind lid switch"
-want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.3"' "os-release VERSION_ID 0.4.3"
+want_grep /usr/lib/os-release 'VERSION_ID="0\.4\.4"' "os-release VERSION_ID 0.4.4"
 want_grep /usr/lib/os-release 'VERSION_CODENAME=tato-shippuden' "os-release codename"
 want_grep /usr/lib/os-release 'Tato Shippuden' "os-release codename spelling"
-want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.6"' "omaxian-release shell v1.3.6"
-want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.3"' "omaxian-release VERSION_ID"
+want_grep /etc/omaxian-release 'OMAXIAN_SHELL="v1\.3\.8"' "omaxian-release shell v1.3.8"
+want_grep /etc/omaxian-release 'VERSION_ID="0\.4\.4"' "omaxian-release VERSION_ID"
 want_exec /etc/init.d/omaxian-zram
 want_file /etc/modules-load.d/omaxian-ntsync.conf
 want_file /usr/lib/sysctl.d/99-omaxian-memory.conf
@@ -237,7 +246,7 @@ want_grep /usr/share/omaxian/prebuilt-versions '^omamail 0\.15\.2$' "omamail 0.1
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-edd1897 ' "apps-edd1897 release"
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-aa86863 ' "apps-aa86863 release"
 want_grep /usr/share/omaxian/prebuilt-versions '^apps-71581d4 ' "apps-71581d4 release"
-want_grep /usr/share/omaxian/prebuilt-versions 'shell-commit 6d1fa63f7d3b22cbdf198c9a0fc2e128f11b59cf' "shell commit"
+want_grep /usr/share/omaxian/prebuilt-versions "shell-commit $OMAXIAN_SHELL_COMMIT" "shell commit"
 want_exec /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/omakeepickd
 want_grep /usr/share/omaxian/community-plugins/mirecad.omakeepick/bin/install 'pre-built omakeepickd' "OmaKeePick installer does not compile"
 want_pkg heif-thumbnailer

@@ -55,8 +55,8 @@ populate() {
 	install_bin /usr/libexec/omaxian/keep-manual
 	install_f /etc/NetworkManager/conf.d/wifi-powersave-off.conf "$(printf '%s\n' '[connection]' 'wifi.powersave = 2')"
 	install_f /etc/elogind/logind.conf.d/omaxian.conf "$(printf '%s\n' '[Login]' 'IdleAction=ignore' 'HandleLidSwitchExternalPower=ignore')"
-	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.3"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.3 (Tato Shippuden)"')"
-	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.6"' 'VERSION_ID="0.4.3"')"
+	install_f /usr/lib/os-release "$(printf '%s\n' 'VERSION_ID="0.4.4"' 'VERSION_CODENAME=tato-shippuden' 'VERSION="0.4.4 (Tato Shippuden)"')"
+	install_f /etc/omaxian-release "$(printf '%s\n' 'OMAXIAN_SHELL="v1.3.8"' 'VERSION_ID="0.4.4"')"
 	install_bin /usr/bin/omaxian-optional-tui
 	install_f /usr/share/applications/omaxian-optional.desktop 'Exec=omaxian-optional-tui'
 	install_f /usr/share/omaxian/flatpaks.list 'us.zoom.Zoom'
@@ -65,11 +65,15 @@ knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
 	install_f /etc/calamares/settings.conf 'netinstall@plugins'
 	install_f /usr/lib/x86_64-linux-gnu/calamares/modules/omaxianplugins/main.py 'x'
 	install_f /usr/share/omaxian/apt-architectures 'Architectures: amd64 all'
-	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.25.0' 'omawrite 0.7.9' 'omamail 0.15.2' 'disktree 1.6.0' 'apps-edd1897 checkmate fantasi flowtunes folio omarchy-local-ai omawrite' 'apps-aa86863 omareel' 'apps-71581d4 omarchy-meeting-recorder' 'shell-commit 6d1fa63f7d3b22cbdf198c9a0fc2e128f11b59cf')"
+	install_f /usr/share/omaxian/prebuilt-versions "$(printf '%s\n' 'omakeepick 0.1.10' 'omarchy-local-ai 0.25.0' 'omawrite 0.7.9' 'omamail 0.15.2' 'disktree 1.6.0' 'apps-edd1897 checkmate fantasi flowtunes folio omarchy-local-ai omawrite' 'apps-aa86863 omareel' 'apps-71581d4 omarchy-meeting-recorder' "shell-commit $(. config/build.conf; echo "$OMAXIAN_SHELL_COMMIT")")"
 	install_bin /etc/init.d/omaxian-zram
 	install_bin /usr/sbin/omaxian-tool
 	install_f /usr/share/keyrings/winehq-archive.asc 'key'
-	install_f /etc/calamares/modules/netinstall.conf "$(printf '%s\n' 'omaxian-pick:tool:wine' 'Developer Tools')"
+	install_f /usr/share/keyrings/githubcli-archive-keyring.gpg 'key'
+	install_f /etc/X11/Xsession.d/28omaxian-gtk-qt
+	install_f /etc/X11/Xsession.d/80omaxian-gtk-theme
+	install_bin /usr/share/omaxian/home-template/.local/share/omarchy/bin/omarchy-theme-set-gtk
+	install_f /etc/calamares/modules/netinstall.conf "$(printf '%s\n' 'omaxian-pick:tool:wine' 'omaxian-pick:tool:gh' 'Developer Tools')"
 	install_f /usr/share/omaxian/home-template/.local/share/omarchy/bin/omarchy-theme-set 'hsetroot -cover "$bg"'
 	install_f /etc/modules-load.d/omaxian-ntsync.conf
 	install_f /usr/lib/sysctl.d/99-omaxian-memory.conf
@@ -98,7 +102,7 @@ knownIssuesUrl:      "https://github.com/aozora/omaxian-os/issues"'
 	local p
 	for p in grub2-common grub-pc-bin grub-efi-amd64-bin plymouth omaxian-branding \
 		lightdm lightdm-gtk-greeter quickshell omaxian-session i3-wm \
-		omaxian-strata omaxian-ydotool sysvinit-core eudev pipewire \
+		synaptic omaxian-strata omaxian-ydotool sysvinit-core eudev pipewire \
 		xserver-xlibre-core omaxian-base omaxian-fonts-nerd \
 		omaxian-calamares-settings calamares heif-thumbnailer qt6-image-formats-plugins \
 		voxtype omaxian-voxtype; do

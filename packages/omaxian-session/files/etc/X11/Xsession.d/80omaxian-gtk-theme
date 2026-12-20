@@ -1,0 +1,10 @@
+# Omaxian OS: give GTK and Qt applications the light or dark mode of the theme
+# at every login. New homes also do this from i3_autostart; homes created before
+# 0.4.4 keep their ~/.config as it was, so it has to happen here as well. Runs
+# after the session bus is up and before the window manager, so xsettingsd
+# starts with the right theme name.
+_omx="$HOME/.local/share/omarchy"
+if [ "$(id -u)" -ne 0 ] && [ -x "$_omx/bin/omarchy-theme-set-gtk" ]; then
+	OMARCHY_PATH="$_omx" PATH="$_omx/bin:$PATH" timeout 10 "$_omx/bin/omarchy-theme-set-gtk" >/dev/null 2>&1 || true
+fi
+unset _omx

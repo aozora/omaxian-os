@@ -6,6 +6,8 @@
 . "$(dirname "$0")/lib.sh"
 [ "$(id -u)" -eq 0 ] || die "run as root (sudo -E $0 $*)"
 need mmdebstrap chroot python3
+# stale version pins would only fail check-present.sh at the very end
+LINT_RULES=7 bash "$TOPDIR/scripts/lint-release.sh" || die "shell pins in check-*.sh do not match build.conf"
 [ $# = 0 ] || die "usage: build-rootfs.sh (there is one image since 0.4.1; no flavor argument)"
 R="$BUILDDIR/rootfs"; ST="$R.stamps"; mkdir -p "$ST"
 LOG="$BUILDDIR/rootfs.log"

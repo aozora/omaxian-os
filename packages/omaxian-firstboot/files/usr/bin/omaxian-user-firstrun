@@ -11,6 +11,10 @@
 #    (~/.local/share/applications/omaxian-appimage-<id>.desktop) and stays
 #    pending; once Gear Lever integrates it the plain entry is removed. When
 #    Gear Lever was unticked in the installer the plain entry is final.
+#    Gear Lever skips ("already integrated") a file identical to one already in
+#    ~/AppImages, so it is always given a copy staged outside that folder.
+#    Once per user, AppImages that 0.4.3 and older left in ~/AppImages without
+#    a menu entry are integrated too (also after the first run is done).
 #    "Apps (AppImages)" (class pick): only the ones picked (no record = all).
 #  - OpenRA: seed ~/.config/openra (Content + maps) from the payload.
 # Re-runs (e.g. when the cache was empty at first login) until all done.
@@ -22,7 +26,12 @@ ONLY=${OMAXIAN_FIRSTRUN_ONLY:-}
 STATE="$HOME/.local/state/omaxian"; mkdir -p "$STATE"
 LOG="$STATE/user-firstrun.log"
 [ -n "${OMAXIAN_FIRSTRUN_STDOUT:-}" ] || exec >>"$LOG" 2>&1
-[ -z "$ONLY" ] && [ -e "$STATE/user-firstrun.done" ] && exit 0
+REPAIRED="$STATE/appimage-repair.done"
+repair=0
+if [ -z "$ONLY" ] && [ -e "$STATE/user-firstrun.done" ]; then
+	[ -e "$REPAIRED" ] && exit 0
+	repair=1
+fi
 [ -z "$FB" ] && grep -qw 'boot=live' /proc/cmdline && exit 0
 echo "== $(date -Is) user firstrun${ONLY:+ (only: $ONLY)}"
 PAYLOAD=$FB/usr/share/omaxian/payload
@@ -30,12 +39,13 @@ CACHE=$FB/var/lib/omaxian/appimages
 MANIFEST=$FB/usr/share/omaxian/appimages.manifest
 PICKED=$FB/var/lib/omaxian/optional-appimages.list
 APPDIR="$HOME/AppImages"; mkdir -p "$APPDIR"
+STAGE="${XDG_CACHE_HOME:-$HOME/.cache}/omaxian/appimage-stage"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 pending=0
 
 # OpenRA data (never overwrite an existing profile)
-if [ -z "$ONLY" ] && [ -d "$PAYLOAD/openra" ] && [ ! -e "$HOME/.config/openra/.omaxian-seeded" ]; then
+if [ -z "$ONLY" ] && [ $repair = 0 ] && [ -d "$PAYLOAD/openra" ] && [ ! -e "$HOME/.config/openra/.omaxian-seeded" ]; then
 	mkdir -p "$HOME/.config/openra"
 	cp -a -n "$PAYLOAD/openra/." "$HOME/.config/openra/" && date -Is > "$HOME/.config/openra/.omaxian-seeded"
 	echo "seeded ~/.config/openra"
@@ -84,12 +94,74 @@ fallback_entry() { # id appimage
 	command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1
 	echo "-- $id: menu entry $out (until Gear Lever integrates it)"
 }
+# The AppImage in ~/AppImages that a Gear Lever menu entry runs and that is this
+# app: same content as $1, or a file name matching $2.
+gl_file() { # file name-pattern
+	local d p
+	for d in "$APPS"/*.desktop; do
+		[[ ${d##*/} == omaxian-appimage-* ]] && continue
+		p=$(sed -n 's/^TryExec=//p' "$d" 2>/dev/null | head -1)
+		[[ $p == "$APPDIR"/* && -f $p ]] || continue
+		if cmp -s "$p" "$1" || matches "${p##*/}" "$2"; then return 0; fi
+	done
+	return 1
+}
+matches() { # file-name glob (case-insensitive)
+	local r; shopt -s nocasematch; [[ $1 == $2 ]]; r=$?; shopt -u nocasematch; return $r
+}
+# copies of $1 in ~/AppImages that no menu entry of Gear Lever's (or the user's)
+# runs: they would make Gear Lever skip the file
+drop_copies() { # file
+	local f d used
+	for f in "$APPDIR"/*; do
+		[ -f "$f" ] && cmp -s "$f" "$1" || continue
+		used=0
+		for d in "$APPS"/*.desktop; do
+			[[ ${d##*/} == omaxian-appimage-* ]] && continue
+			grep -qsF -- "$f" "$d" && used=1
+		done
+		[ $used = 1 ] || rm -f "$f"
+	done
+}
+# Integrate $2 with Gear Lever and check that a menu entry really exists. On
+# failure the file is left in ~/AppImages with a plain menu entry.
+integrate() { # id file name-pattern
+	local id=$1 src=$2 pat=$3 base=${2##*/} ref="$STAGE/.ref" rc=0
+	mkdir -p "$STAGE" && cp -f "$src" "$STAGE/$base" && chmod +x "$STAGE/$base" \
+		&& ln -f "$STAGE/$base" "$ref" || { echo "!! $id: cannot stage $src"; return 1; }
+	if gl_file "$ref" "$pat"; then
+		echo "ok $id already integrated"; drop_copies "$ref"
+	else
+		drop_copies "$ref"
+		if gearlever --integrate "$STAGE/$base" -y </dev/null && gl_file "$ref" "$pat"; then
+			echo "ok $id integrated"
+		else
+			echo "!! $id: Gear Lever did not integrate it"
+			[ -e "$APPDIR/$base" ] || cp "$ref" "$APPDIR/$base"
+			fallback_entry "$id" "$APPDIR/$base"; rc=1
+		fi
+	fi
+	[ $rc = 0 ] && rm -f "$APPS/omaxian-appimage-$id.desktop" "$ICONS/omaxian-appimage-$id.png"
+	rm -f "$STAGE/$base" "$ref"
+	return $rc
+}
 in_only() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
 
 shopt -s nullglob nocaseglob
 while IFS=$'\t' read -r id glob method source class rest; do
 	[[ -z $id || $id == \#* ]] && continue
 	in_only "$id" || continue
+	# how the app's file is named: the download's name or Gear Lever's
+	pat=$glob; [ "$pat" = - ] && pat="*${id//_/*}*"
+	if [ $repair = 1 ]; then
+		[ $have_gl = 1 ] || continue
+		for f in "$APPDIR"/*; do
+			[[ -f $f ]] && matches "${f##*/}" "$pat" || continue
+			integrate "$id" "$f" "$pat" || pending=1
+			break
+		done
+		continue
+	fi
 	# extra apps (class optional): only the picked ones, from the download
 	# cache only (never bundled)
 	if [ "${class:-bundled}" = optional ]; then
@@ -104,17 +176,18 @@ while IFS=$'\t' read -r id glob method source class rest; do
 	for f in "$CACHE/$id"/*.AppImage; do src=$f; done
 	if [ -z "$src" ]; then for f in "$PAYLOAD"/appimages/$glob; do src=$f; break; done; fi
 	if [ -z "$src" ]; then echo "-- $id: not available yet"; pending=1; continue; fi
+	if [ $have_gl = 1 ]; then
+		integrate "$id" "$src" "$pat" || pending=1
+		continue
+	fi
 	dst="$APPDIR/$(basename "$src")"
 	[ -e "$dst" ] || { cp "$src" "$dst"; chmod +x "$dst"; }
-	if [ $have_gl = 1 ]; then
-		if gearlever --integrate "$dst" -y </dev/null; then
-			echo "ok $id integrated"
-			rm -f "$APPS/omaxian-appimage-$id.desktop" "$ICONS/omaxian-appimage-$id.png"
-		else echo "!! $id: gearlever failed"; fallback_entry "$id" "$dst"; pending=1; fi
-	else
-		if [ $gl_coming = 1 ]; then echo "-- $id: copied, Gear Lever not installed yet"; fallback_entry "$id" "$dst"; pending=1
-		else [ -e "$APPS/omaxian-appimage-$id.desktop" ] || { echo "-- $id: copied (Gear Lever not picked)"; fallback_entry "$id" "$dst"; }; fi
-	fi
+	if [ $gl_coming = 1 ]; then echo "-- $id: copied, Gear Lever not installed yet"; fallback_entry "$id" "$dst"; pending=1
+	else [ -e "$APPS/omaxian-appimage-$id.desktop" ] || { echo "-- $id: copied (Gear Lever not picked)"; fallback_entry "$id" "$dst"; }; fi
 done < "$MANIFEST"
-[ -z "$ONLY" ] && [ $pending -eq 0 ] && date -Is > "$STATE/user-firstrun.done"
+if [ -z "$ONLY" ] && [ $pending -eq 0 ]; then
+	[ $repair = 1 ] || date -Is > "$STATE/user-firstrun.done"
+	# only once Gear Lever is there: until then nothing could be repaired
+	[ $repair = 1 ] && [ $have_gl = 0 ] || date -Is > "$REPAIRED"
+fi
 exit 0

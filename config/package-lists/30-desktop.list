@@ -1,6 +1,12 @@
 # Display manager + greeter (themed by omaxian-branding)
 lightdm
 lightdm-gtk-greeter
+# graphical package manager
+synaptic
+# light/dark GTK and Qt applications (omarchy-theme-set-gtk)
+gnome-themes-extra
+qt5-gtk-platformtheme
+qt6-gtk-platformtheme
 # Omaxian (i3 + Quickshell) – pulled in fully by omaxian-session Depends
 i3-wm
 quickshell
