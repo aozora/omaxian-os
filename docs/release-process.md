@@ -68,8 +68,8 @@ sudo -E bash scripts/build-iso.sh    2>&1 | tee build/iso-<version>.log
 
 The ISO lands in `out/omaxian-<version>-<codename>-amd64.iso` (root-owned).
 `build-rootfs.sh` also writes `out/omaxian.packages` and, through
-`tools/package-sources.sh`, `out/package-sources-<version>.md` (copy it to
-`docs/` and commit it). Each rootfs stage leaves a stamp in
+`tools/package-sources.sh`, `out/package-sources-<version>.md` and the same file
+in `docs/` (commit that one). Each rootfs stage leaves a stamp in
 `build/rootfs.stamps/`; re-running resumes there. Useful variables:
 `BUILD_MIRROR`, `PREFETCH=1`, `DEB_SEED=<dir>`.
 

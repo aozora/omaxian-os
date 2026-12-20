@@ -1,12 +1,12 @@
 # Omaxian OS
 
-**Release 0.4.3 "Tato Shippuden"** (os-release `VERSION="0.4.3 (Tato Shippuden)"`,
-`VERSION_ID=0.4.3`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.2;
+**Release 0.4.4 "Tato Shippuden"** (os-release `VERSION="0.4.4 (Tato Shippuden)"`,
+`VERSION_ID=0.4.4`, `VERSION_CODENAME=tato-shippuden`; previous release 0.4.3;
 the Devuan base codename is in `DEVUAN_CODENAME=excalibur` / `DEBIAN_CODENAME=trixie`,
 apt keeps using its own sources).
 
 A Devuan 6 "Excalibur" based live/installable distribution with the
-[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.6) as the only session (no XFCE desktop and no Thunar since 0.2; only
+[Omaxian](https://github.com/aozora/omaxian) desktop (v1.3.8) as the only session (no XFCE desktop and no Thunar since 0.2; only
 xfce4-power-manager + xfconf, which the Omaxian shell runs). No systemd: sysvinit + eudev
 + elogind, XLibre X server, PipeWire per user, Linux 7.x and Mesa from excalibur-backports.
 
@@ -95,7 +95,7 @@ config/            build.conf, apt sources/prefs/keys, package-lists/*.list,
 packages/          debian packaging of the Omaxian OS packages
   omaxian-base               apt sources/pins/keyrings, os defaults, groups
   omaxian-branding           Plymouth "omaxian", GRUB theme, LightDM gtk-greeter theme, wallpapers
-  omaxian-session            Omaxian v1.3.6 + Omarchy (vendored), session + home template
+  omaxian-session            Omaxian v1.3.8 + Omarchy (vendored), session + home template
                              (seeds all community-apps and community-plugins);
                              update-home keeps existing homes current at login,
                              default file manager / OmaView / OnlyOffice defaults
@@ -216,6 +216,7 @@ The installer's **Applications** page (Calamares netinstall, generated from
 | `dev-nvm` | Developer Tools / nvm and Node.js | latest nvm + Node.js LTS (per user) | no |
 | `dev-pnpm` | Developer Tools / pnpm | get.pnpm.io installer (per user) | no |
 | `dev-bun` | Developer Tools / Bun | bun.sh installer (per user) | no |
+| `dev-gh` | Developer Tools / GitHub CLI | `gh` from cli.github.com (apt) | no |
 | (one per app: `elecwhat` `localsend` `marktext` `obsidian`) | Apps (AppImages) | AppImages ElecWhat, LocalSend, MarkText, Obsidian | yes |
 | (one per app) | Extra apps (downloaded after install) | AppImages Cursor, Grok Bot, Rebased, RustDesk, Shotcut, Teams for Linux | no |
 

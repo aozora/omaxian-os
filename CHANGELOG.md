@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.4 "Tato Shippuden" (unreleased)
+
+- GTK and Qt applications follow the light or dark mode of the Omarchy theme,
+  live; dark by default. A GTK theme you chose yourself is kept.
+- Fixed: an AppImage integrated by Gear Lever was listed twice in the app menu.
+- Fixed: AppImages added after installation were missing from the menu and from
+  Gear Lever. Affected ones are repaired at the next login.
+- Developer Tools: GitHub CLI (`gh`), from GitHub's apt repository.
+- Synaptic is preinstalled.
+- Strata 1.4.0; Omaxian shell v1.3.8. XLibre and Mesa: the newest packaged
+  builds at build time.
+
 ## 0.4.3 update: Omaxian shell v1.3.6 (2026-12-15)
 
 Package update only (`omaxian-session` 1.3.6-1), no new ISO. Installed systems

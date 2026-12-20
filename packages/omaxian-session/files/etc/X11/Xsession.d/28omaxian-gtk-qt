@@ -1,0 +1,3 @@
+# Omaxian OS: Qt applications use the GTK theme, so they follow the light or
+# dark mode of the Omarchy theme. A value that is already set wins.
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-gtk3}"

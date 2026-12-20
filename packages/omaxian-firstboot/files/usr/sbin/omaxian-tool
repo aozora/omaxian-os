@@ -4,12 +4,13 @@
 #   omaxian-tool select ID...   record the pick (first boot installs it)
 #   omaxian-tool install ID...  install now (root)
 #   omaxian-tool status ID      exit 0 when installed
-# IDs: wine go nvm pnpm bun
+# IDs: wine go nvm pnpm bun gh
 #   wine   WineHQ stable from dl.winehq.org (adds the i386 architecture)
 #   go     latest stable release from go.dev, in /usr/local/go
 #   nvm    latest nvm, plus the current Node.js LTS  (per user)
 #   pnpm   latest, standalone installer from get.pnpm.io  (per user)
 #   bun    latest, installer from bun.sh  (per user)
+#   gh     GitHub CLI from GitHub's apt repository, cli.github.com
 # Per-user tools go to OMAXIAN_TOOL_USER, else the user behind sudo/pkexec,
 # else the first regular user (the one the installer created).
 set -euo pipefail
@@ -18,7 +19,9 @@ LIST=$FB/var/lib/omaxian/optional-tools.list
 KEY=$FB/usr/share/keyrings/winehq-archive.asc
 SOURCES=$FB/etc/apt/sources.list.d/winehq.sources
 GOROOT_DIR=$FB/usr/local/go
-ALL="wine go nvm pnpm bun"
+GH_KEY=$FB/usr/share/keyrings/githubcli-archive-keyring.gpg
+GH_SOURCES=$FB/etc/apt/sources.list.d/github-cli.sources
+ALL="wine go nvm pnpm bun gh"
 
 die() { echo "omaxian-tool: $*" >&2; exit 1; }
 known() { case " $ALL " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -120,6 +123,25 @@ install_bun() {
 	local u; u=$(tool_user)
 	as_user "$u" touch "$(user_home "$u")/.bashrc"
 	run_installer "$u" https://bun.sh/install bash
+}
+
+# installed means GitHub's package: Devuan's older gh is replaced
+gh_installed() { [ -f "$GH_SOURCES" ] && [ "$(dpkg-query -W -f '${db:Status-Status}' gh 2>/dev/null)" = installed ]; }
+install_gh() {
+	[ -r "$GH_KEY" ] || die "GitHub CLI key missing: $GH_KEY"
+	mkdir -p "${GH_SOURCES%/*}"
+	cat > "$GH_SOURCES" <<-EOF
+		# Added by omaxian-tool (optional GitHub CLI)
+		Types: deb
+		URIs: https://cli.github.com/packages
+		Suites: stable
+		Components: main
+		Architectures: amd64
+		Signed-By: ${GH_KEY#"$FB"}
+	EOF
+	export DEBIAN_FRONTEND=noninteractive
+	apt-get update || echo "!! apt-get update reported errors (continuing)"
+	apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install gh
 }
 
 cmd=${1:-}; [ $# -gt 0 ] && shift

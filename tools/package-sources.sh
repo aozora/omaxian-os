@@ -341,5 +341,7 @@ PY
 if [ "$WRITE_DOCS" = 1 ]; then
 	mkdir -p "$TOPDIR/docs"
 	cp "$OUT" "$TOPDIR/docs/package-sources-$VER.md"
+	# run under sudo by build-rootfs.sh: the repo copy stays the builder's
+	[ -z "${SUDO_UID:-}" ] || chown "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$TOPDIR/docs/package-sources-$VER.md"
 	echo ":: also $TOPDIR/docs/package-sources-$VER.md" >&2
 fi

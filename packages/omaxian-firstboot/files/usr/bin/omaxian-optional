@@ -47,7 +47,8 @@ group_status() { # -> installed | partly installed | not installed
 }
 ai_status() { # id glob -> in ~/AppImages | not installed
 	local f c; shopt -s nullglob nocaseglob
-	[ "$2" != - ] && for f in "$HOME/AppImages"/$2; do [ -e "$f" ] || continue; shopt -u nullglob nocaseglob; echo "in ~/AppImages"; return; done
+	local g=$2; [ "$g" = - ] && g="*${1//_/*}*" # Gear Lever renames the file
+	for f in "$HOME/AppImages"/$g; do [ -e "$f" ] || continue; shopt -u nullglob nocaseglob; echo "in ~/AppImages"; return; done
 	for c in "$CACHE/$1"/*.AppImage; do [ -e "$HOME/AppImages/${c##*/}" ] && { shopt -u nullglob nocaseglob; echo "in ~/AppImages"; return; }; done
 	shopt -u nullglob nocaseglob; echo "not installed"
 }

@@ -22,3 +22,4 @@ dev-go|Go|Latest Go from go.dev, in /usr/local/go (downloaded after install)|fal
 dev-nvm|nvm and Node.js|nvm (Node Version Manager) with the current Node.js LTS (downloaded after install)|false||tool:nvm|Developer Tools
 dev-pnpm|pnpm|pnpm package manager (downloaded after install)|false||tool:pnpm|Developer Tools
 dev-bun|Bun|Bun JavaScript runtime and toolkit (downloaded after install)|false||tool:bun|Developer Tools
+dev-gh|GitHub CLI|gh, from GitHub's apt repository (downloaded after install)|false||tool:gh|Developer Tools
