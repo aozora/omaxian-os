@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.4.4 "Tato Shippuden" (unreleased)
+## 0.4.4 "Tato Shippuden" (2026-12-20)
+
+ISO and checksums: https://download.omaxian.org/releases/0.4.4/
 
 - GTK and Qt applications follow the light or dark mode of the Omarchy theme,
   live; dark by default. A GTK theme you chose yourself is kept.

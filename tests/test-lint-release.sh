@@ -103,6 +103,9 @@ L LINT_RULES=9 LINT_PREV_DEB="$T/prev9.deb" LINT_NEW_DEB="$T/new9a.deb" LINT_HOO
 echo '"$bin/omarchy-new-thing"' > "$T/new9/etc/X11/Xsession.d/80x"; mkdeb "$T/new9b.deb" omaxian-session "$T/new9"
 L LINT_RULES=9 LINT_PREV_DEB="$T/prev9.deb" LINT_NEW_DEB="$T/new9b.deb" && has 'PASS  9 upgrade hooks: 1 new' && ok "rule 9 passes with a system hook" || { bad "rule 9 pass"; cat "$T/out"; }
 
+mkdir -p "$T/rel/0.0.1/debs"; cp "$T/prev9.deb" "$T/rel/0.0.1/debs/omaxian-session_1_all.deb"
+L LINT_RULES=9 LINT_RELEASES_DIR="$T/rel" OUTDIR="$T/rel/elsewhere" LINT_NEW_DEB="$T/new9b.deb" && has 'PASS  9 upgrade hooks: 1 new' && ok "rule 9 finds the previous release whatever OUTDIR is" || { bad "rule 9 releases dir"; cat "$T/out"; }
+
 # rule 10: files owned by another user
 mkdir -p "$T/own"; : > "$T/own/f"
 L LINT_RULES=10 LINT_OWN_DIRS="$T/own" LINT_OWNER_UID="$(id -u)" && has 'PASS  10 ownership' && ok "rule 10 passes on own files" || { bad "rule 10 pass"; cat "$T/out"; }
