@@ -19,7 +19,7 @@
 # Reads only: the public apt URL (APT_PUBLIC_URL) and, when R2 credentials are in
 # the environment, a read-only aws listing / sync --dryrun. Never uploads or deletes.
 # Overrides for tests: LINT_RULES ("1 ... 10"), PINS_DIR, LINT_ROOTFS,
-# LINT_PREV_DEB, LINT_NEW_DEB, LINT_OWN_DIRS, LINT_OWNER_UID, PUBLISH_SCRIPT, WRITER, CHECKERS,
+# LINT_RELEASES_DIR, LINT_PREV_DEB, LINT_NEW_DEB, LINT_OWN_DIRS, LINT_OWNER_UID, PUBLISH_SCRIPT, WRITER, CHECKERS,
 # HARNESS_DIR, LINT_GLIBC_PATHS, OMX_SRC, LINT_REMOTE=0 (skip network rules 1 and 2b).
 . "$(dirname "$0")/lib.sh"
 need python3 curl
@@ -34,6 +34,8 @@ MIN_WAIT=${LINT_MIN_WAIT_S:-900}
 OMX_SRC=${OMX_SRC:-${BUILDDIR:-$TOPDIR/build}/src/omaxian}
 LINT_REMOTE=${LINT_REMOTE:-1}
 PINS_DIR=${PINS_DIR:-$TOPDIR/scripts}
+# not $OUTDIR: publishing points that at out/<version>
+RELEASES=${LINT_RELEASES_DIR:-$TOPDIR/out}
 LINT_ROOTFS=${LINT_ROOTFS:-${BUILDDIR:-$TOPDIR/build}/rootfs}
 nfail=0
 pass() { printf 'LINT PASS  %s\n' "$*"; }
@@ -197,9 +199,9 @@ fi
 if on 9; then
 	prev=${LINT_PREV_DEB:-}
 	if [ -z "$prev" ]; then
-		for d in $(ls "$OUTDIR" 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V); do
+		for d in $(ls "$RELEASES" 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V); do
 			[ "$d" != "$OMAXIAN_VERSION" ] && [ "$(printf '%s\n' "$d" "$OMAXIAN_VERSION" | sort -V | head -1)" = "$d" ] || continue
-			f=$(ls "$OUTDIR/$d"/debs/omaxian-session_*.deb 2>/dev/null | sort -V | tail -1)
+			f=$(ls "$RELEASES/$d"/debs/omaxian-session_*.deb 2>/dev/null | sort -V | tail -1)
 			[ -n "$f" ] && prev=$f
 		done
 	fi
